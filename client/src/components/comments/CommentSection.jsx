@@ -7,7 +7,13 @@ import { Skeleton } from '../common/Skeleton.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import {
-  createComment, deleteComment, likeComment, listComments, unlikeComment, updateComment,
+  listReplies,
+  createComment,
+  deleteComment,
+  likeComment,
+  listComments,
+  unlikeComment,
+  updateComment,
 } from '../../services/commentService.js';
 
 // Applies `fn` to the comment (top-level or reply) with the given id
@@ -35,7 +41,8 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: '' }));
     try {
-      const { comments, pagination } = await listComments(blogId, { page: 1, limit: 10 });
+      const { totalComments, comments, pagination } = await listComments(blogId, { page: 1, limit: 10 });
+      setTotal(totalComments);
       setState({ loading: false, comments, pagination, error: '' });
     } catch (err) {
       setState({ loading: false, comments: [], pagination: null, error: err.message });
@@ -65,12 +72,35 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
 
   // Handlers throw on failure so the form can show the message
   const handlers = {
+    onMore: async (top) => {
+      try {
+        const page = (top.replyPage || 1) + 1;
+        const { replies, total } = await listReplies(top._id, page);
+        setState((s) => ({
+          ...s,
+          comments: s.comments.map((c) =>
+            c._id !== top._id
+              ? c
+              : {
+                  ...c,
+                  replyPage: page,
+                  repliesCount: total,
+                  replies: [...new Map([...c.replies, ...replies].map((r) => [r._id, r])).values()],
+                },
+          ),
+        }));
+      } catch (err) {
+        toast.error(err.message);
+      }
+    },
     onReply: async (target, text) => {
       const created = await createComment(blogId, { content: text, parentId: target._id });
       setState((s) => ({
         ...s,
         comments: s.comments.map((c) =>
-          c._id === created.parent ? { ...c, replies: [...(c.replies || []), created] } : c
+          c._id === created.parent
+            ? { ...c, repliesCount: c.repliesCount + 1, replies: [...(c.replies || []), created] }
+            : c,
         ),
       }));
       setTotal((t) => t + 1);
@@ -81,7 +111,9 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
       setState((s) => ({
         ...s,
         comments: mapComment(s.comments, comment._id, (c) => ({
-          ...c, content: updated.content, editedAt: updated.editedAt,
+          ...c,
+          content: updated.content,
+          editedAt: updated.editedAt,
         })),
       }));
     },
@@ -89,7 +121,10 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
     onLike: async (comment) => {
       const next = !comment.liked;
       const patch = (liked, likesCount) =>
-        setState((s) => ({ ...s, comments: mapComment(s.comments, comment._id, (c) => ({ ...c, liked, likesCount })) }));
+        setState((s) => ({
+          ...s,
+          comments: mapComment(s.comments, comment._id, (c) => ({ ...c, liked, likesCount })),
+        }));
 
       patch(next, Math.max(0, comment.likesCount + (next ? 1 : -1))); // optimistic
       try {
@@ -114,19 +149,10 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
     const { comment, topId } = toDelete;
     setDeleting(true);
     try {
-      await deleteComment(comment._id);
-      const isTop = topId === comment._id;
-      const removed = isTop ? 1 + (comment.replies?.length || 0) : 1;
-      setState((s) => ({
-        ...s,
-        comments: isTop
-          ? s.comments.filter((c) => c._id !== comment._id)
-          : s.comments.map((c) =>
-              c._id === topId ? { ...c, replies: c.replies.filter((r) => r._id !== comment._id) } : c
-            ),
-      }));
+      const removed = await deleteComment(comment._id);
       setTotal((t) => Math.max(0, t - removed));
       setToDelete(null);
+      await load();
       toast.success('Comment deleted');
     } catch (err) {
       toast.error(err.message);
@@ -139,7 +165,9 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
 
   return (
     <section id="comments" className="mt-10 scroll-mt-24" aria-labelledby="comments-title">
-      <h2 id="comments-title" className="text-2xl font-bold">Comments ({total})</h2>
+      <h2 id="comments-title" className="text-2xl font-bold">
+        Comments ({total})
+      </h2>
 
       <div className="mt-5">
         {user ? (
@@ -147,7 +175,9 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
         ) : (
           <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
             <p className="text-sm text-ink-600 dark:text-ink-300">Log in to join the discussion.</p>
-            <Link to="/login" state={{ from: location }} className="btn-primary">Log in</Link>
+            <Link to="/login" state={{ from: location }} className="btn-primary">
+              Log in
+            </Link>
           </div>
         )}
       </div>
@@ -157,14 +187,19 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
           Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className="flex gap-3" role="status" aria-label="Loading comments">
               <Skeleton className="h-10 w-10 !rounded-full" />
-              <div className="flex-1 space-y-2"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-full" /></div>
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-full" />
+              </div>
             </div>
           ))}
 
         {state.error && (
           <p className="text-sm text-red-600" role="alert">
             Could not load comments: {state.error}{' '}
-            <button className="font-medium underline" onClick={load}>Try again</button>
+            <button className="font-medium underline" onClick={load}>
+              Try again
+            </button>
           </p>
         )}
 
@@ -188,7 +223,7 @@ export default function CommentSection({ blogId, initialCount = 0 }) {
         title="Delete this comment?"
         message={
           toDelete?.comment.replies?.length
-            ? `This will also delete its ${toDelete.comment.replies.length} ${toDelete.comment.replies.length === 1 ? 'reply' : 'replies'}. This cannot be undone.`
+            ? `This will also delete its ${toDelete.comment.repliesCount} ${toDelete.comment.repliesCount === 1 ? 'reply' : 'replies'}. This cannot be undone.`
             : 'This cannot be undone.'
         }
         loading={deleting}

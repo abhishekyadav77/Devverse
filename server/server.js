@@ -9,16 +9,27 @@ import Follow from './models/Follow.js';
 import Notification from './models/Notification.js';
 import { ensureDefaultCategories } from './services/category.service.js';
 import app from './app.js';
+import { View } from './services/viewTracker.js';
+import User from './models/User.js';
+import { syncSuspensions } from './services/maintenance.service.js';
 import DailyStat from './models/DailyStat.js';
-
 
 const start = async () => {
   await connectDB();
   // Wait for indexes (text search + the unique like/bookmark/follow indexes) before accepting traffic
-    await Promise.all([
-    Blog.init(), Like.init(), Bookmark.init(), Comment.init(),
-    CommentLike.init(), Follow.init(), Notification.init(), DailyStat.init(),
+  await Promise.all([
+    View.init(),
+    User.init(),
+    Blog.init(),
+    Like.init(),
+    Bookmark.init(),
+    Comment.init(),
+    CommentLike.init(),
+    Follow.init(),
+    Notification.init(),
+    DailyStat.init(),
   ]);
+  await syncSuspensions();
   await ensureDefaultCategories();
 
   const server = app.listen(env.port, () => {

@@ -20,8 +20,12 @@ export default function Explore() {
   const [state, retry] = usePagedBlogs(fetcher);
 
   useEffect(() => {
-    getCategories({ sort: 'popular' }).then(setCategories).catch(() => {});
-    getPopularTags().then(setTags).catch(() => {});
+    getCategories({ sort: 'popular' })
+      .then(setCategories)
+      .catch(() => {});
+    getPopularTags()
+      .then(setTags)
+      .catch(() => {});
   }, []);
 
   // The navbar "Categories" link is /explore#categories
@@ -30,21 +34,21 @@ export default function Explore() {
   }, [hash, categories.length]);
 
   return (
-    <section className="container-page py-12">
+    <section className="container-page pt-7 sm:pt-10">
       <h1 className="text-4xl font-extrabold">Explore</h1>
-      <p className="mt-2 text-ink-500">The newest articles from writers on DevVerse.</p>
+      <p className="mt-2 text-ink-500">Browse articles by topic or sort the full collection below.</p>
 
       {categories.length > 0 && (
         <div id="categories" className="mt-8 scroll-mt-24">
           <h2 className="text-sm font-semibold text-ink-700 dark:text-ink-200">Browse by category</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((c) => (
               <li key={c._id}>
                 <Link
                   to={`/category/${c.slug}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-ink-200 px-4 py-1.5 text-sm font-medium hover:border-brand-500 hover:text-brand-700 dark:border-ink-700 dark:hover:text-brand-300"
+                  className="story-link flex items-center justify-between gap-2 border-b border-ink-100 py-2 text-sm font-semibold dark:border-ink-800"
                 >
-                  {c.name} <span className="text-ink-400">{c.postCount}</span>
+                  {c.name} <span className="text-ink-500">{c.postCount}</span>
                 </Link>
               </li>
             ))}
@@ -55,13 +59,18 @@ export default function Explore() {
       {tags.length > 0 && (
         <div className="mt-6">
           <h2 className="text-sm font-semibold text-ink-700 dark:text-ink-200">Popular tags</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {tags.map((t) => <li key={t._id}><TagBadge tag={t} count={t.count} /></li>)}
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {tags.map((t) => (
+              <li key={t._id}>
+                <TagBadge tag={t} count={t.count} />
+              </li>
+            ))}
           </ul>
         </div>
       )}
 
-      <div className="mt-10 flex justify-end">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold">Articles</h2>
         <SortTabs value={sort} onChange={setSort} />
       </div>
 
@@ -73,7 +82,11 @@ export default function Explore() {
           onPageChange={setPage}
           emptyTitle="No articles published yet"
           emptyText="Be the first to share something."
-          emptyAction={<Link to="/dashboard/write" className="btn-primary">Start writing</Link>}
+          emptyAction={
+            <Link to="/dashboard/write" className="btn-primary">
+              Start writing
+            </Link>
+          }
         />
       </div>
     </section>

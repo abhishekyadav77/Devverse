@@ -2,21 +2,20 @@ services:
   - type: web
     name: devverse-api
     runtime: node
-    rootDir: server
     plan: free
-    buildCommand: npm ci
-    startCommand: npm start
+    buildCommand: npm ci --prefix client --include=dev && npm run build --prefix client && npm ci --prefix server --omit=dev
+    startCommand: npm start --prefix server
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
         generateValue: true
       - key: COOKIE_SAME_SITE
-        value: none # change to lax once you use custom domains under one parent domain
+        value: lax
       - key: MONGO_URI
         sync: false
       - key: CLIENT_URL
@@ -26,6 +25,10 @@ services:
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: TWOFACTOR_API_KEY
+        sync: false
+      - key: TWOFACTOR_TEMPLATE
         sync: false
       - key: RESEND_API_KEY
         sync: false

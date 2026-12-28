@@ -8,7 +8,7 @@ import { signToken, setAuthCookie, clearAuthCookie } from '../utils/token.js';
 import { sendPasswordResetEmail } from '../services/email.service.js';
 import bcrypt from 'bcryptjs';
 
-const startSession = (res, user) => setAuthCookie(res, signToken(user._id));
+const startSession = (res, user) => setAuthCookie(res, signToken(user._id, user.sessionVersion));
 
 // Used so a login attempt for an unknown email still performs one bcrypt comparison
 const DUMMY_HASH = bcrypt.hashSync('devverse-timing-guard', 12);
@@ -51,48 +51,63 @@ export const getMe = asyncHandler(async (req, res) => {
 
 export const forgotPassword = asyncHandler(async (req, res) => {
   const genericReply = { message: 'If an account exists for that email, a reset link has been sent.' };
-  const user = await User.findOne({ email: req.body.email, status: 'active' });
-
+  if (!env.email.resendApiKey || !env.email.from) throw new ApiError(503, 'Email delivery unavailable');
+  const user = await User.findOne({ email: req.body.email, status: 'active' }).select('+password');
   if (user) {
     const rawToken = user.createPasswordResetToken();
-    await user.save({ validateBeforeSave: false });
-    try {
-      await sendPasswordResetEmail({ to: user.email, resetUrl: `${env.clientUrl}/reset-password/${rawToken}` });
-    } catch (err) {
-      console.error('Failed to send reset email:', err.message);
-      user.resetPasswordToken = undefined;
-      user.resetPasswordExpires = undefined;
-      await user.save({ validateBeforeSave: false });
-    }
+    const reserved = await User.updateOne(
+      { _id: user._id, password: user.password },
+      {
+        $set: {
+          resetPasswordToken: user.resetPasswordToken,
+          resetPasswordExpires: user.resetPasswordExpires,
+        },
+      },
+    );
+    if (reserved.modifiedCount)
+      void sendPasswordResetEmail({ to: user.email, resetUrl: env.clientUrl + '/reset-password/' + rawToken })
+        .catch(async () => {
+          console.error('Password reset delivery failed');
+          await User.updateOne(
+            { _id: user._id, resetPasswordToken: user.resetPasswordToken },
+            { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } },
+          );
+        })
+        .catch(() => console.error('Reset cleanup failed'));
   }
-  // Identical response whether or not the account exists (prevents email enumeration)
   sendSuccess(res, genericReply);
 });
 
 export const resetPassword = asyncHandler(async (req, res) => {
   const hashed = crypto.createHash('sha256').update(req.body.token).digest('hex');
-  const user = await User.findOne({
-    resetPasswordToken: hashed,
-    resetPasswordExpires: { $gt: new Date() },
-  });
-  if (!user) throw ApiError.badRequest('This reset link is invalid or has expired');
-
-  user.password = req.body.password;
-  user.resetPasswordToken = undefined;
-  user.resetPasswordExpires = undefined;
-  await user.save();
-
+  const match = { resetPasswordToken: hashed, resetPasswordExpires: { $gt: new Date() } };
+  await replacePassword(match, req.body.password);
   sendSuccess(res, { message: 'Password updated. You can now log in.' });
 });
 
+export async function replacePassword(match, password) {
+  const hash = await bcrypt.hash(password, 12);
+  if (match.resetPasswordExpires) match.resetPasswordExpires.$gt = new Date();
+  if (match['otp.expires']) match['otp.expires'].$gt = new Date();
+  const user = await User.findOneAndUpdate(
+    { ...match, status: 'active' },
+    {
+      $set: { password: hash, passwordChangedAt: new Date() },
+      $inc: { sessionVersion: 1 },
+      $unset: { resetPasswordToken: 1, resetPasswordExpires: 1, otp: 1 },
+    },
+    { returnDocument: 'after' },
+  );
+  if (!user) throw ApiError.badRequest('Invalid or expired recovery request');
+  return user;
+}
+
 export const changePassword = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select('+password');
-  if (!(await user.comparePassword(req.body.currentPassword))) {
+  if (!user || !(await user.comparePassword(req.body.currentPassword))) {
     throw ApiError.badRequest('Current password is incorrect');
   }
-  user.password = req.body.newPassword;
-  await user.save();
-
-  startSession(res, user); // fresh cookie; older sessions are now invalid
+  const updated = await replacePassword({ _id: user._id, password: user.password }, req.body.newPassword);
+  startSession(res, updated);
   sendSuccess(res, { message: 'Password changed' });
 });

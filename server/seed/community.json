@@ -1,0 +1,992 @@
+[
+  {
+    "name": "Nisha Rao",
+    "username": "nisha_ui",
+    "category": "Web Development",
+    "tags": [
+      "CSS",
+      "Layout"
+    ],
+    "bio": "I design responsive reading experiences for small screens.",
+    "articles": [
+      {
+        "title": "Why a long URL broke my article grid",
+        "subtitle": "A grid track can grow wider than its container when a link has no natural break points.",
+        "body": "Try a sidebar beside a post containing a long commit URL. Give the flexible track a zero minimum and let the link wrap inside it.",
+        "example": "grid-template-columns: minmax(0, 1fr) 16rem",
+        "check": "Switch to a single column on narrow screens. Check the longest link again with the browser zoomed in."
+      },
+      {
+        "title": "A better line length for technical essays",
+        "subtitle": "A wide monitor gives diagrams room but can make paragraphs tiring to follow.",
+        "body": "Start with a measure based on the body font. Let figures use a wider wrapper and keep captions aligned with the prose.",
+        "example": "max-inline-size: 68ch",
+        "check": "The ch unit uses the width of a zero. Compare a paragraph full of narrow letters with a typical code review before settling on a width."
+      },
+      {
+        "title": "Where did the sticky sidebar go?",
+        "subtitle": "An innocent overflow rule on a wrapper can change which box a sticky element follows.",
+        "body": "Inspect each ancestor in the layout panel. Move horizontal scrolling to the specific code block that needs it and align the sidebar to the start of its grid row.",
+        "example": "position: sticky; top: 5rem; align-self: start",
+        "check": "Try a short viewport too. A tall table of contents may be easier to use in normal document flow."
+      }
+    ]
+  },
+  {
+    "name": "Kabir Shah",
+    "username": "kabir_hooks",
+    "category": "Web Development",
+    "tags": [
+      "React",
+      "JavaScript"
+    ],
+    "bio": "I debug state transitions in React apps.",
+    "articles": [
+      {
+        "title": "The checkbox that moved after sorting",
+        "subtitle": "List position is a poor identity for a row with local state.",
+        "body": "Tick the second item in a list, then reverse the sort order. With index keys the old component instance can now render a different record.",
+        "example": "items.map(item => <Row key={item.id} item={item} />)",
+        "check": "Assign IDs when records are created. Generating a fresh key during render also loses focus on every update."
+      },
+      {
+        "title": "Count filtered results without an effect",
+        "subtitle": "A search box and a results counter can disagree for one render when both keep their own copies of the list.",
+        "body": "Derive the rows during render and read the count from the same array. Keep only the query and source records in state.",
+        "example": "const visible = rows.filter(row => row.name.includes(query))",
+        "check": "Profile with a realistic dataset before adding memoization. A cheap filter often costs less than the complexity of another dependency list."
+      },
+      {
+        "title": "When a draft should reset",
+        "subtitle": "Switching articles in a persistent editor can leave the previous title in a new draft.",
+        "body": "Confirm unsaved changes before navigation. Once the next article loads, give its editing subtree a fresh identity.",
+        "example": "<Editor key={article.id} initialValue={article.body} />",
+        "check": "Keep the identity stable while saving the same draft. Keying by update time would reset the cursor after each autosave."
+      }
+    ]
+  },
+  {
+    "name": "Ira Bose",
+    "username": "ira_tests",
+    "category": "Programming",
+    "tags": [
+      "Testing",
+      "JavaScript"
+    ],
+    "bio": "I write regression tests for bugs that only happen sometimes.",
+    "articles": [
+      {
+        "title": "Reproducing a search race in a test",
+        "subtitle": "A fast second response can be replaced by a slower first one.",
+        "body": "Use two controllable promises. Resolve the request for react before the request for rea, then let the earlier promise finish.",
+        "example": "requestA → requestB → responseB → responseA",
+        "check": "Assert that the visible rows still belong to react. An assertion made immediately after response B will miss the bug entirely."
+      },
+      {
+        "title": "The midnight bug in a weekly report",
+        "subtitle": "A fixture built from the current date can quietly change what a test covers.",
+        "body": "Pass a clock into the date grouping function. Choose two timestamps on opposite sides of the reporting boundary and specify the reporting zone.",
+        "example": "2026-01-31T23:59:59Z → 2026-02-01T00:00:00Z",
+        "check": "Run the same case with a non-UTC zone. These instants share a calendar date in India, which makes an accidental UTC grouping easy to spot."
+      },
+      {
+        "title": "What should a retry button restore?",
+        "subtitle": "Testing the error message alone leaves the recovery path untested.",
+        "body": "Make the first page request fail and the second succeed. Keep a filter selected before both calls so the retry has some context to preserve.",
+        "example": "filter → error → retry → filtered results",
+        "check": "Check that the stale alert disappears and a second click cannot start another request while the retry is in flight."
+      }
+    ]
+  },
+  {
+    "name": "Dev Malhotra",
+    "username": "dev_queries",
+    "category": "Programming",
+    "tags": [
+      "SQL",
+      "Databases"
+    ],
+    "bio": "I collect query plans and explain why reports disagree.",
+    "articles": [
+      {
+        "title": "Counting projects with zero tasks",
+        "subtitle": "An inner join quietly drops the empty projects from a workload report.",
+        "body": "Start with projects and left join their tasks. Count a non-null task key so the placeholder row contributes zero.",
+        "example": "SELECT p.id, COUNT(t.id) FROM projects p LEFT JOIN tasks t ON t.project_id = p.id GROUP BY p.id",
+        "check": "Add one empty project and another with two tasks to the fixture. A count of one for the empty project usually points to COUNT(*)."
+      },
+      {
+        "title": "A stable order for a busy feed",
+        "subtitle": "Two articles published in the same second need a consistent tie breaker.",
+        "body": "Append a unique identifier to the date sort. If the feed uses a cursor, include both values in the cursor and the next-page predicate.",
+        "example": "ORDER BY published_at DESC, id DESC",
+        "check": "Create three posts at the same timestamp and request pages of two. Each ID should appear exactly once across the boundary."
+      },
+      {
+        "title": "A date filter that includes the last second",
+        "subtitle": "Ending a report at 23:59:59 misses rows with fractional seconds.",
+        "body": "Use the next reporting boundary as an exclusive upper bound. Compute both midnight instants in the reporting zone before querying.",
+        "example": "WHERE created_at >= :start AND created_at < :next_start",
+        "check": "Place a row exactly at the start of February. It should appear in February alone when you run both monthly reports."
+      }
+    ]
+  },
+  {
+    "name": "Tara Sen",
+    "username": "tara_a11y",
+    "category": "Web Development",
+    "tags": [
+      "Accessibility",
+      "HTML"
+    ],
+    "bio": "Keyboard navigation and readable forms are my favorite design problems.",
+    "articles": [
+      {
+        "title": "Give an icon button a useful name",
+        "subtitle": "Five controls named Edit are hard to distinguish in a screen reader shortcut list.",
+        "body": "Include the article title in the accessible name. Keep the visible word at the start so voice users can say what they see.",
+        "example": "<button aria-label=\"Edit draft: CSS grids\">Edit</button>",
+        "check": "Read the controls out of context. If the new label feels unwieldy, shorten the distinguishing text while keeping it unique."
+      },
+      {
+        "title": "Where focus goes after a dialog closes",
+        "subtitle": "Closing a dialog can strand keyboard users at the beginning of a long page.",
+        "body": "Save the element that opened it. Restore focus when the dialog closes if that trigger still exists.",
+        "example": "if (trigger.isConnected) trigger.focus()",
+        "check": "Deleting a row can remove the trigger itself. In that case move to the following row or the list heading and test deleting the last row."
+      },
+      {
+        "title": "A form error that stays connected",
+        "subtitle": "Color alone gives little guidance when a field fails validation.",
+        "body": "Put a specific correction beside the input and link the two using a stable ID. Mark the field invalid after validation fails.",
+        "example": "<input aria-invalid=\"true\" aria-describedby=\"title-error\">",
+        "check": "Keep the label visible while typing. Check that correcting the field clears the error and any reference to removed text."
+      }
+    ]
+  },
+  {
+    "name": "Yusuf Ali",
+    "username": "yusuf_node",
+    "category": "Programming",
+    "tags": [
+      "NodeJS",
+      "APIs"
+    ],
+    "bio": "Backend developer interested in the small details of HTTP.",
+    "articles": [
+      {
+        "title": "Why a successful delete threw a JSON error",
+        "subtitle": "A client tried to parse the body of a successful 204 response.",
+        "body": "Check the HTTP status before decoding a response. Give the no-content case an explicit return value so callers know there is nothing to render.",
+        "example": "if (response.status === 204) return null",
+        "check": "Test a 200 JSON response and a failed response separately. An empty error body should still produce an actionable status message."
+      },
+      {
+        "title": "Putting a time limit on a slow fetch",
+        "subtitle": "A stalled upstream call can leave a loading state active for minutes.",
+        "body": "Give the request a budget and handle the timeout separately from an intentional cancellation. Release loading state in a finally block.",
+        "example": "fetch(url, { signal: AbortSignal.timeout(5000) })",
+        "check": "Use a delayed local response to exercise the timeout. A write might already have reached the server, so check its outcome before repeating it."
+      },
+      {
+        "title": "The missing return in a route handler",
+        "subtitle": "Sending a response does not stop JavaScript from executing the remaining statements.",
+        "body": "Use an early return for the missing record branch. Keep the successful response at the end of the handler.",
+        "example": "if (!post) return res.status(404).json({ message: 'Post missing' })",
+        "check": "Test both paths with a stub for the next operation. The missing record case should never reach that operation."
+      }
+    ]
+  },
+  {
+    "name": "Meera Joshi",
+    "username": "meera_git",
+    "category": "Open Source",
+    "tags": [
+      "Git",
+      "Collaboration"
+    ],
+    "bio": "Maintainer writing about reviews and contributor onboarding.",
+    "articles": [
+      {
+        "title": "Review the patch you are about to commit",
+        "subtitle": "Working tree changes can hide a line that was staged earlier.",
+        "body": "Read the staged diff separately from the unstaged one. Compare it with the intended scope of the change before writing the commit message.",
+        "example": "git diff --cached",
+        "check": "If the patch feels too broad, separate independent edits. A reviewer should be able to describe the behavior changed by each commit."
+      },
+      {
+        "title": "Make a bug report easy to replay",
+        "subtitle": "The phrase broken on mobile leaves a maintainer guessing about the starting state.",
+        "body": "Include a small dataset, viewport size and a sequence of actions. Describe what should have remained visible after the last action.",
+        "example": "390px wide → open menu → choose search → press Escape",
+        "check": "Repeat the sequence in a fresh profile. Remove unrelated steps and use fictional input so the example can be shared safely."
+      },
+      {
+        "title": "Reading the history of one renamed file",
+        "subtitle": "A file may look surprisingly new after a directory restructure.",
+        "body": "Follow its history across renames and read the commit that introduced the behavior. Check nearby tests for context that the message leaves out.",
+        "example": "git log --follow -- src/editor.js",
+        "check": "Rename detection is heuristic. If a rewrite obscures the trail, inspect the parent tree and continue from the earlier path."
+      }
+    ]
+  },
+  {
+    "name": "Arjun Das",
+    "username": "arjun_data",
+    "category": "AI & Machine Learning",
+    "tags": [
+      "Python",
+      "Data"
+    ],
+    "bio": "I build small datasets for evaluating search quality.",
+    "articles": [
+      {
+        "title": "When the same customer appears in both splits",
+        "subtitle": "Random row splitting can put one customer’s nearly identical sessions on both sides of an evaluation.",
+        "body": "Group by customer before assigning partitions when the goal is to predict behavior for unseen customers. Keep a list of the assigned IDs.",
+        "example": "assert set(train_ids).isdisjoint(test_ids)",
+        "check": "Recheck label proportions after grouping. A single high-volume account can move the class balance noticeably."
+      },
+      {
+        "title": "Why I review the first five search results",
+        "subtitle": "A relevant document at rank fifty does little for someone who sees five results.",
+        "body": "Create a short set of representative queries. Label the first five results for each query and record which useful page was missing.",
+        "example": "precision at 5 = relevant results in the top five / 5",
+        "check": "Compare ambiguous queries separately from exact titles. An average can hide a regression in navigational searches."
+      },
+      {
+        "title": "What the majority baseline tells you",
+        "subtitle": "A model can look impressive on a dataset with very few positive cases.",
+        "body": "Count the labels before training. For 95 routine tickets and five urgent ones, always predicting routine earns high accuracy while missing every urgent ticket.",
+        "example": "95 correct / 100 total = 95% accuracy",
+        "check": "Report urgent-ticket recall alongside accuracy. Inspect the missed examples with the people who actually triage the queue."
+      }
+    ]
+  },
+  {
+    "name": "Sana Iqbal",
+    "username": "sana_lab",
+    "category": "College Life",
+    "tags": [
+      "Learning",
+      "Projects"
+    ],
+    "bio": "Computer science student running a weekend coding club.",
+    "articles": [
+      {
+        "title": "A lab notebook for programming assignments",
+        "subtitle": "The hardest part of a weekly lab is remembering which idea failed on Tuesday.",
+        "body": "Record a tiny failing input, the expected output and the reason for the next change. Write the result immediately after running it.",
+        "example": "Input [2, 2] → expected one unique value → got two",
+        "check": "Before submission, turn the entries into regression cases. The notebook becomes a record of decisions you can explain in a viva."
+      },
+      {
+        "title": "How our study group reviews recursion",
+        "subtitle": "Tracing a large input by hand made everyone lose track of the return values.",
+        "body": "Choose an input with three calls and give each student one stack frame. Pass the return value back on a separate slip of paper.",
+        "example": "sum(2) → 2 + sum(1) → 2 + 1 + sum(0)",
+        "check": "Change the base case and repeat the exercise. Ask which frame first produces the wrong value before looking at the code."
+      },
+      {
+        "title": "Preparing a project demo for unreliable Wi-Fi",
+        "subtitle": "A classroom network outage can swallow an entire presentation slot.",
+        "body": "Keep a local dataset and rehearse the core journey with networking disabled. Label any simulated integrations so the audience knows what is working locally.",
+        "example": "Open catalog → filter by subject → save a reading list",
+        "check": "Time the walkthrough on the presentation laptop. Reserve a minute to explain which parts require the hosted service."
+      }
+    ]
+  },
+  {
+    "name": "Rohan Gill",
+    "username": "rohan_tools",
+    "category": "Projects",
+    "tags": [
+      "Tooling",
+      "Productivity"
+    ],
+    "bio": "I build little command line tools for my own routines.",
+    "articles": [
+      {
+        "title": "Designing a dry run for a file organizer",
+        "subtitle": "A folder preview is useful only if it follows the same rules as the actual organizer.",
+        "body": "Separate planning from execution. Have the planner return source and destination pairs and show any collisions before allowing changes.",
+        "example": "photos/a.jpg → 2026/01/a.jpg",
+        "check": "Try two folders with the same filename. The preview should explain the conflict and the execution path should refuse to overwrite either file."
+      },
+      {
+        "title": "A reading list that exports clean CSV",
+        "subtitle": "A comma in an article title can shift every column that follows it.",
+        "body": "Use a CSV writer that handles quotes, embedded commas and newlines. Test the output with the same parser a downstream tool will use.",
+        "example": "\"Design, revised\",\"Mira\"",
+        "check": "Round-trip a title containing quotation marks and a multiline note. Compare the parsed fields with the originals rather than counting lines."
+      },
+      {
+        "title": "Making a timer survive a sleeping laptop",
+        "subtitle": "A countdown that subtracts one per callback can fall behind after a long pause.",
+        "body": "Store a deadline and calculate remaining time from the clock on each paint. Clamp negative values once the deadline has passed.",
+        "example": "const remaining = Math.max(0, deadline - Date.now())",
+        "check": "Pause the tab for longer than a work interval. On return, show completion once and clear the pending timer."
+      }
+    ]
+  },
+  {
+    "name": "Lina Park",
+    "username": "lina_type",
+    "category": "Web Development",
+    "tags": [
+      "TypeScript",
+      "Forms"
+    ],
+    "bio": "I turn confusing form states into small TypeScript types.",
+    "articles": [
+      {
+        "title": "When two flags describe four screens",
+        "subtitle": "Loading and failed can both be true even when the design allows only one screen.",
+        "body": "List the screens that actually exist. Use a single state name and let the renderer choose one branch at a time.",
+        "example": "type Phase = 'idle' | 'loading' | 'failed' | 'ready'",
+        "check": "Attach the error only to the failed variant in a discriminated union. The ready screen can then require data."
+      },
+      {
+        "title": "A missing price and a free ticket",
+        "subtitle": "A truthiness check displayed a dash for every free community event.",
+        "body": "Reserve missing data for null or undefined. Format a real zero with the same currency formatter used for paid tickets.",
+        "example": "const label = price ?? 'Price pending'",
+        "check": "Include zero, a positive amount and a missing price in the test table. Compare what the attendee actually sees."
+      },
+      {
+        "title": "Keep numeric inputs editable",
+        "subtitle": "Parsing a number on every keystroke makes intermediate values hard to enter.",
+        "body": "Store the text while the user edits. On submission check for blank input before converting to a number and validating its range.",
+        "example": "const amount = raw.trim() === '' ? null : Number(raw)",
+        "check": "Try clearing the entire field and entering a decimal. Reject non-finite values before sending the request."
+      }
+    ]
+  },
+  {
+    "name": "Manav Jain",
+    "username": "manav_perf",
+    "category": "Web Development",
+    "tags": [
+      "Performance",
+      "Images"
+    ],
+    "bio": "Frontend engineer measuring how pages load on everyday phones.",
+    "articles": [
+      {
+        "title": "Reserve a seat for the cover photo",
+        "subtitle": "An article title can jump downward when a slow image arrives.",
+        "body": "Include the intrinsic dimensions in markup and scale the image with responsive CSS. The browser can reserve space before the download completes.",
+        "example": "<img src=\"/cover.webp\" width=\"1200\" height=\"675\" alt=\"\">",
+        "check": "Throttle the connection and reload. For a meaningful photograph write descriptive alt text, leaving it empty only for decoration."
+      },
+      {
+        "title": "Choosing sizes for a two-column gallery",
+        "subtitle": "A desktop image can waste bandwidth when its slot occupies half the screen.",
+        "body": "Measure the slot at each breakpoint. Pair width descriptors in srcset with a sizes hint that describes the rendered width.",
+        "example": "sizes=\"(min-width: 768px) 45vw, 90vw\"",
+        "check": "Inspect currentSrc on a fresh load at different pixel densities. Account for the maximum container width on large monitors."
+      },
+      {
+        "title": "Finding the slow part of an article load",
+        "subtitle": "A small JavaScript bundle tells only part of the story.",
+        "body": "Record a cold navigation. Locate the main article image and compare the start of its request with the document response.",
+        "example": "Document → stylesheet → script → cover request",
+        "check": "If the image is discovered late, consider including it in initial markup. Repeat the trace under identical network conditions."
+      }
+    ]
+  },
+  {
+    "name": "Aditi Kulkarni",
+    "username": "aditi_docs",
+    "category": "Open Source",
+    "tags": [
+      "Documentation",
+      "Git"
+    ],
+    "bio": "I help new contributors get their first local build running.",
+    "articles": [
+      {
+        "title": "Test the README like a new contributor",
+        "subtitle": "A command that works on a maintainer’s laptop may rely on a global tool.",
+        "body": "Follow the setup guide in a clean workspace. Record every missing prerequisite and the directory where each command runs.",
+        "example": "node --version",
+        "check": "Publish the supported runtime alongside the first installation step. Ask a newcomer to report the first instruction that required guessing."
+      },
+      {
+        "title": "Make changelogs useful during upgrades",
+        "subtitle": "A list of internal refactors rarely answers an application developer’s first question.",
+        "body": "Lead with the behavior that changed. Show an old call beside its replacement and say whether existing configuration still works.",
+        "example": "Before: list(20) → After: list({ limit: 20 })",
+        "check": "Try the migration on the smallest example in the repository. Include the resulting output so readers can confirm success."
+      },
+      {
+        "title": "A small issue template for documentation gaps",
+        "subtitle": "Readers often know they are lost before they know which sentence needs editing.",
+        "body": "Ask for the page, their goal and the first unfamiliar step. Offer one filled example so people know the expected level of detail.",
+        "example": "Setup guide / run tests / unclear working directory",
+        "check": "Review several submissions after a week. Drop questions that never influence the fix."
+      }
+    ]
+  },
+  {
+    "name": "Neil Thomas",
+    "username": "neil_maps",
+    "category": "Projects",
+    "tags": [
+      "Maps",
+      "JavaScript"
+    ],
+    "bio": "I prototype neighborhood maps and transit tools.",
+    "articles": [
+      {
+        "title": "The latitude mix-up that moved a station",
+        "subtitle": "Two mapping libraries can expect the same pair of numbers in opposite order.",
+        "body": "Keep named coordinates inside the application. Convert to GeoJSON order only when building the geometry.",
+        "example": "const coordinates = [point.longitude, point.latitude]",
+        "check": "Test a landmark with known coordinates. Range checks alone can miss a swapped pair when both numbers are below ninety."
+      },
+      {
+        "title": "Design a useful empty map",
+        "subtitle": "A blank map leaves people wondering whether the app is still working.",
+        "body": "Distinguish a completed search with no nearby stops from a request that failed. Keep the searched place and radius visible.",
+        "example": "No stops within 500 m of Central Library",
+        "check": "Offer a larger radius and a list view. Test both without granting location access."
+      },
+      {
+        "title": "Group markers without losing the list",
+        "subtitle": "Marker clusters can hide the name of the destination a visitor needs.",
+        "body": "Keep one collection of matching places. Derive clusters for the map and render a searchable list from the underlying records.",
+        "example": "42 matching stops → 6 clusters → 42 list entries",
+        "check": "Select a stop from the keyboard and zoom in. The selected ID should survive the cluster changing shape."
+      }
+    ]
+  },
+  {
+    "name": "Anika Roy",
+    "username": "anika_focus",
+    "category": "Productivity",
+    "tags": [
+      "Planning",
+      "Workflow"
+    ],
+    "bio": "I write about protecting focus in small engineering teams.",
+    "articles": [
+      {
+        "title": "A handoff note for tomorrow morning",
+        "subtitle": "A half-finished debugging session is hard to reconstruct after a night away.",
+        "body": "Before closing the editor, write the last confirmed observation and the next experiment. Link directly to the smallest relevant test.",
+        "example": "Observed: title clears on refresh. Next: inspect draft hydration.",
+        "check": "Start the next session with that experiment. If the note needs a meeting to explain it, add a concrete input."
+      },
+      {
+        "title": "Keeping reviews out of the critical path",
+        "subtitle": "A large change can wait all afternoon for one reviewer with domain knowledge.",
+        "body": "Send the data contract and one example early. Agree on edge cases before polishing every screen that consumes it.",
+        "example": "Draft response → review empty case → implement list",
+        "check": "Track the time between feedback and the next revision. Smaller review units help only when someone can act on them."
+      },
+      {
+        "title": "My ten-minute issue triage routine",
+        "subtitle": "An inbox sorted by newest activity can bury a reproducible bug.",
+        "body": "Read for user impact, a repeatable example and an owner. Move incomplete reports into a short follow-up queue.",
+        "example": "Impact: lost draft / reproduce: offline save / owner: editor team",
+        "check": "End the session by checking the oldest unresolved report. A quiet issue can still affect a common journey."
+      }
+    ]
+  },
+  {
+    "name": "Vikram Patel",
+    "username": "vikram_db",
+    "category": "Programming",
+    "tags": [
+      "MongoDB",
+      "Backend"
+    ],
+    "bio": "I build document-backed publishing tools.",
+    "articles": [
+      {
+        "title": "Project only what the article list needs",
+        "subtitle": "Fetching full article bodies for a title list makes every page heavier.",
+        "body": "Define the list response around its visible fields. Fetch rich content only when the reader opens the detail route.",
+        "example": "Post.find(filter).select('title slug excerpt publishedAt')",
+        "check": "Compare response bytes for a page containing long tutorials. Verify that the author and image fields needed by the actual card are included."
+      },
+      {
+        "title": "When a counter drifts away from its records",
+        "subtitle": "A retry can increment a total twice while creating one bookmark.",
+        "body": "Treat the bookmark records as the source of truth. Enforce a unique pair and change the counter only when the relationship actually changes.",
+        "example": "{ user: 1, blog: 1 } with unique: true",
+        "check": "Test concurrent saves and removals. If exact totals matter, update both documents in a transaction and periodically compare totals."
+      },
+      {
+        "title": "Reading a query plan for a category feed",
+        "subtitle": "A small result set can still require scanning a large collection.",
+        "body": "Run an execution plan for the actual filter, sort and limit. Compare examined documents with the number returned.",
+        "example": "find({ category }).sort({ publishedAt: -1 }).limit(10)",
+        "check": "Evaluate a compound index with category first and date next. Measure write cost and repeat for a busy category."
+      }
+    ]
+  },
+  {
+    "name": "Pia Kapoor",
+    "username": "pia_visual",
+    "category": "Web Development",
+    "tags": [
+      "Design",
+      "Typography"
+    ],
+    "bio": "I design type systems for multilingual websites.",
+    "articles": [
+      {
+        "title": "Why headings need a real copy test",
+        "subtitle": "A two-word placeholder hides most wrapping problems.",
+        "body": "Test the shortest heading, a long translation and a technical identifier. Choose a fluid size with a readable minimum and a restrained upper bound.",
+        "example": "font-size: clamp(1.75rem, 1rem + 3vw, 3rem)",
+        "check": "Increase text size and check that the byline moves down naturally. Fixed-height headers often crop the final line."
+      },
+      {
+        "title": "One spacing rule for a long essay",
+        "subtitle": "Equal space around every block makes section boundaries disappear.",
+        "body": "Give headings more room above than below. Group each heading with its opening paragraph and use a smaller gap between related paragraphs.",
+        "example": "article h2 { margin-block: 2em 0.6em }",
+        "check": "Scroll through the article at a distance. You should be able to spot major sections before reading individual words."
+      },
+      {
+        "title": "Choosing digits for a live dashboard",
+        "subtitle": "Refreshing counts can make a row of metrics wobble.",
+        "body": "Enable tabular figures on changing numbers when the font supports them. Align comparable values to the same edge.",
+        "example": "font-variant-numeric: tabular-nums",
+        "check": "Compare 1111 and 8888 in the chosen font. Reserve enough width for the next digit when the count grows."
+      }
+    ]
+  },
+  {
+    "name": "Samir Dutta",
+    "username": "samir_py",
+    "category": "Programming",
+    "tags": [
+      "Python",
+      "Tooling"
+    ],
+    "bio": "I automate mundane research tasks in Python.",
+    "articles": [
+      {
+        "title": "Pairing lists without losing the final row",
+        "subtitle": "A shorter labels file can silently truncate a paired export.",
+        "body": "When both lists must match, request strict pairing in Python 3.10 or later. Consume the iterator before writing the final output.",
+        "example": "pairs = list(zip(names, labels, strict=True))",
+        "check": "Test a missing final label and an extra label. Both should fail before a partial report is published."
+      },
+      {
+        "title": "A fresh list for every function call",
+        "subtitle": "A mutable default argument can keep values from earlier calls.",
+        "body": "Use None as the default when callers may omit a list. Allocate the new list inside the function body.",
+        "example": "if notes is None: notes = []",
+        "check": "Call the function twice without arguments. Then pass an empty list explicitly and confirm that the function respects the supplied object."
+      },
+      {
+        "title": "Reading a large log one line at a time",
+        "subtitle": "Loading an entire export is unnecessary when the goal is to count matching lines.",
+        "body": "Open the text file with the expected encoding and iterate over the handle. Keep only the running count in memory.",
+        "example": "matches = sum(1 for line in stream if 'timeout' in line)",
+        "check": "Check a final line without a newline. For logs with huge individual records, consider a bounded chunk reader."
+      }
+    ]
+  },
+  {
+    "name": "Mitali Verma",
+    "username": "mitali_ml",
+    "category": "AI & Machine Learning",
+    "tags": [
+      "Evaluation",
+      "Data"
+    ],
+    "bio": "I study how human labels influence model behavior.",
+    "articles": [
+      {
+        "title": "Write the labeling guide before the big batch",
+        "subtitle": "Two reviewers can disagree on what counts as a billing question.",
+        "body": "Label a small shared sample independently. Discuss disagreements and add a positive and negative example for each confusing boundary.",
+        "example": "Refund status → billing. Cannot open invoice PDF → technical support.",
+        "check": "Repeat with fresh examples. Keep an ambiguous queue for cases the guide still cannot resolve."
+      },
+      {
+        "title": "Spot the clue that arrives too late",
+        "subtitle": "A feature recorded after resolution can make a ticket classifier look unusually accurate.",
+        "body": "Write down the exact prediction moment. For each feature ask whether the support agent could have seen it at that instant.",
+        "example": "At submission: subject, body. After closure: resolution code.",
+        "check": "Rebuild the training rows from time-stamped events. Compare results after excluding fields populated by the outcome."
+      },
+      {
+        "title": "A confusion matrix for an imbalanced queue",
+        "subtitle": "A single score hides which errors generate extra work.",
+        "body": "Separate missed urgent tickets from routine tickets incorrectly escalated. Translate each count into an operational consequence.",
+        "example": "8 missed urgent cases / 20 unnecessary escalations",
+        "check": "Review the two groups with the on-call team. Select a threshold on validation data and preserve a separate test set."
+      }
+    ]
+  },
+  {
+    "name": "Karan Sethi",
+    "username": "karan_campus",
+    "category": "College Life",
+    "tags": [
+      "Career",
+      "Learning"
+    ],
+    "bio": "Engineering student documenting internships and team projects.",
+    "articles": [
+      {
+        "title": "Giving a two-minute explanation of a semester project",
+        "subtitle": "A feature tour can use the whole interview before the interesting decision appears.",
+        "body": "Pick one constraint and show the design choice it forced. Explain a drawback and how you measured its effect.",
+        "example": "Slow campus Wi-Fi → local draft cache → reconcile on reconnect",
+        "check": "Rehearse with a friend who has never used the project. Ask them to describe the tradeoff in their own words."
+      },
+      {
+        "title": "How we divided a team project by journey",
+        "subtitle": "Splitting the frontend and backend between classmates left integration until submission week.",
+        "body": "Agree on a small shared schema. Give each pair one path from screen to storage and integrate the first path early.",
+        "example": "Pair A: create a club. Pair B: browse clubs.",
+        "check": "Run both journeys against the same sample records. A mismatch in field names should surface during the first meeting."
+      },
+      {
+        "title": "Turning lecture notes into practice questions",
+        "subtitle": "Rereading a familiar diagram can feel like mastery.",
+        "body": "Cover the labels and recreate the flow using a different input. Explain every branch before checking the original.",
+        "example": "What changes if the queue starts empty?",
+        "check": "Save the questions that exposed a gap. Revisit them after several days with another input."
+      }
+    ]
+  },
+  {
+    "name": "Reva Menon",
+    "username": "reva_mobile",
+    "category": "Web Development",
+    "tags": [
+      "Mobile",
+      "UX"
+    ],
+    "bio": "I test mobile web interfaces on small phones.",
+    "articles": [
+      {
+        "title": "Keeping the save button above a phone keyboard",
+        "subtitle": "A fixed footer can cover the field someone is trying to edit.",
+        "body": "Start with a normal document flow. Allow the form to scroll and use a minimum height that can adapt to browser chrome.",
+        "example": "min-height: 100dvh",
+        "check": "Test with the keyboard open on an actual phone. Keyboard resizing differs between browsers, so verify the last field and the submit action separately."
+      },
+      {
+        "title": "Make a row of filters fit a narrow screen",
+        "subtitle": "Six short labels can become six long labels after translation.",
+        "body": "Let the container wrap and give each control room to grow vertically. Keep the reset action beside the group in keyboard order.",
+        "example": "display: flex; flex-wrap: wrap; gap: .5rem",
+        "check": "Try the longest filter with enlarged text at 360 pixels. Check that selecting it does not push the active control out of view."
+      },
+      {
+        "title": "The phone number that lost its leading zero",
+        "subtitle": "Numeric fields are built for quantities. Phone numbers carry formatting and country information.",
+        "body": "Use a telephone input and preserve the typed string. Ask for the country when the number alone is ambiguous.",
+        "example": "<input type=\"tel\" autocomplete=\"tel\">",
+        "check": "Paste an international number with spaces. Show a helpful correction before submission and use a region-aware parser on the server."
+      }
+    ]
+  },
+  {
+    "name": "Omar Khan",
+    "username": "omar_builds",
+    "category": "Programming",
+    "tags": [
+      "NodeJS",
+      "Builds"
+    ],
+    "bio": "I maintain release checklists for JavaScript projects.",
+    "articles": [
+      {
+        "title": "A clean install caught a missing dependency",
+        "subtitle": "A package left over from an old branch can hide a missing declaration.",
+        "body": "Run the build from a fresh checkout using the committed lockfile. Install dependencies in the directory that owns the build script.",
+        "example": "npm ci --prefix client --include=dev",
+        "check": "Compare the runtime version with CI. Frontend compilers often live in development dependencies even for production builds."
+      },
+      {
+        "title": "Why a path works locally and fails on Linux",
+        "subtitle": "An import can use different casing from the file on disk and still work on a developer laptop.",
+        "body": "Check the exact path tracked in Git. Compare each directory segment with the import and standardize component filenames.",
+        "example": "git ls-files src/components",
+        "check": "Run a clean build on a case-sensitive filesystem. Include the check in review for renames that change only capitalization."
+      },
+      {
+        "title": "Give release checks a real destination",
+        "subtitle": "A green build does not show whether a deep link works on refresh.",
+        "body": "Open a public article directly, reload it and confirm the API response is JSON. Verify that static assets still return their expected content types.",
+        "example": "GET /blog/example → page shell → article request",
+        "check": "Check a missing article too. It should show a helpful error instead of an endless loading screen."
+      }
+    ]
+  },
+  {
+    "name": "Diya Nair",
+    "username": "diya_audio",
+    "category": "Projects",
+    "tags": [
+      "Audio",
+      "JavaScript"
+    ],
+    "bio": "I make browser tools for language learners.",
+    "articles": [
+      {
+        "title": "A playback speed control that remembers its setting",
+        "subtitle": "Repeatedly choosing a slower speed interrupts listening practice.",
+        "body": "Offer a small set of rates and restore a supported choice when the next clip loads. Keep normal speed one action away.",
+        "example": "audio.playbackRate = 0.8",
+        "check": "Switch clips during playback and check the selected label. An unavailable stored value should return to normal speed."
+      },
+      {
+        "title": "Highlight transcript lines at the right moment",
+        "subtitle": "Overlapping intervals can light up two captions at a boundary.",
+        "body": "Treat each cue as including its start and excluding its end. Look up the current time again after seeking.",
+        "example": "cue.start <= time && time < cue.end",
+        "check": "Test two adjacent cues and a silent gap. Clear the highlight in the gap so stale text does not appear active."
+      },
+      {
+        "title": "Saving a listening position without constant writes",
+        "subtitle": "A player can emit progress events much faster than useful checkpoints.",
+        "body": "Save occasional checkpoints keyed by clip ID and record the final position on pause. Ignore stale positions beyond the new duration.",
+        "example": "clip-42 → 83.5 seconds",
+        "check": "Replace a clip with a shorter edit and reopen the player. Offer resume only when the saved point still makes sense."
+      }
+    ]
+  },
+  {
+    "name": "Ishan Gupta",
+    "username": "ishan_api",
+    "category": "Programming",
+    "tags": [
+      "APIs",
+      "Testing"
+    ],
+    "bio": "I design API contracts for small product teams.",
+    "articles": [
+      {
+        "title": "Pick a single shape for empty collections",
+        "subtitle": "Clients become complicated when an empty search returns a different type.",
+        "body": "Return the same envelope for every successful page. Keep the collection an array and expose whether another page exists.",
+        "example": "{ \"items\": [], \"nextCursor\": null }",
+        "check": "Test the first empty page and the page after the last result. Treat an unavailable service separately from a successful empty search."
+      },
+      {
+        "title": "Patch requests and the meaning of an empty string",
+        "subtitle": "A truthy check makes it impossible to clear an optional profile field.",
+        "body": "Distinguish a missing property from a supplied empty value. Validate the permitted field before copying it into the update.",
+        "example": "if (Object.hasOwn(input, 'bio')) profile.bio = input.bio",
+        "check": "Cover omitted, empty and invalid values. Document whether null clears the field or produces a validation error."
+      },
+      {
+        "title": "Returning useful errors for nested fields",
+        "subtitle": "A generic invalid form response leaves people searching an entire list.",
+        "body": "Return a stable field path with a brief correction. Let the client place it next to the relevant input and summarize errors above the form.",
+        "example": "authors.1.name → Enter the second author’s name",
+        "check": "Reorder the list while a request is pending. Use stable IDs or keep the submitted order until errors are mapped."
+      }
+    ]
+  },
+  {
+    "name": "Zoya Mir",
+    "username": "zoya_words",
+    "category": "Career",
+    "tags": [
+      "Writing",
+      "Career"
+    ],
+    "bio": "Technical writer helping developers explain their work.",
+    "articles": [
+      {
+        "title": "Write a portfolio case study around one decision",
+        "subtitle": "A stack of technology logos leaves the reader guessing what you built.",
+        "body": "Show a user problem and two approaches you considered. Explain why the chosen approach fit the constraints at the time.",
+        "example": "Readers lose their place → compare pagination with saved scroll position",
+        "check": "Include an example of a limitation that remains. Clear boundaries make the scope of your contribution easier to understand."
+      },
+      {
+        "title": "A better opening for a technical talk",
+        "subtitle": "Starting with a package list asks the audience to care too early.",
+        "body": "Open with a tiny broken example that anyone can understand. Ask the audience to predict the result before showing the surprising behavior.",
+        "example": "Why did sorting the list move my checked item?",
+        "check": "Return to the example after explaining the concept. A working demonstration closes the loop more clearly than a recap slide."
+      },
+      {
+        "title": "The weekly update a teammate can act on",
+        "subtitle": "A list of completed tasks can bury the one decision that blocks progress.",
+        "body": "Start with the change a reader can try, then name the unresolved question and who can answer it.",
+        "example": "Preview ready. Should archived posts appear in author search?",
+        "check": "Include a link to the relevant screen and a date for feedback. Keep implementation detail in the linked review."
+      }
+    ]
+  },
+  {
+    "name": "Rishi Anand",
+    "username": "rishi_sre",
+    "category": "Programming",
+    "tags": [
+      "Observability",
+      "Backend"
+    ],
+    "bio": "I turn confusing service graphs into practical debugging notes.",
+    "articles": [
+      {
+        "title": "Separate queue time from processing time",
+        "subtitle": "A worker can be fast while a customer waits minutes for an export.",
+        "body": "Capture enqueue, start and finish times with a shared clock reference. Chart waiting and execution durations independently.",
+        "example": "wait = start - queued; work = finish - start",
+        "check": "A growing wait with steady execution suggests checking arrival rate and worker capacity. Compare similar job sizes before changing concurrency."
+      },
+      {
+        "title": "What a percentile hides on a quiet route",
+        "subtitle": "A latency percentile based on very few requests can swing with one slow response.",
+        "body": "Show sample size next to latency and inspect individual traces for low-volume endpoints. Keep the observation window explicit.",
+        "example": "12 requests in 1 hour / slowest request 4 seconds",
+        "check": "Compare several equivalent time windows. Avoid averaging per-instance percentiles when a combined histogram is available."
+      },
+      {
+        "title": "Give background jobs an end state",
+        "subtitle": "A log line saying a job started leaves no clue whether the result arrived.",
+        "body": "Record a job ID, an attempt number and a terminal outcome. Keep user content out of diagnostic events.",
+        "example": "export.started → export.completed or export.failed",
+        "check": "Simulate a worker that exits mid-task. A separate monitor should surface jobs that stay active beyond their expected duration."
+      }
+    ]
+  },
+  {
+    "name": "Leah George",
+    "username": "leah_oss",
+    "category": "Open Source",
+    "tags": [
+      "Community",
+      "Testing"
+    ],
+    "bio": "I maintain examples and test fixtures for open source libraries.",
+    "articles": [
+      {
+        "title": "The smallest useful reproduction repository",
+        "subtitle": "A full application can hide the interaction that triggers a library bug.",
+        "body": "Start with one failing example and a pinned dependency version. Remove unrelated providers one at a time while checking the failure remains.",
+        "example": "Install → run one test → observe expected 2, received 3",
+        "check": "Try the previous supported release and record the result. Keep private configuration and customer records out of shared fixtures."
+      },
+      {
+        "title": "Make a first issue genuinely approachable",
+        "subtitle": "A small code change can require hours of unfamiliar setup.",
+        "body": "Point to the relevant component, a nearby test and an example of the desired behavior. State which design decisions are already settled.",
+        "example": "Change the empty search message and cover a whitespace-only query.",
+        "check": "Ask a contributor to describe the first step. If the answer requires private context, expand the issue before assigning it."
+      },
+      {
+        "title": "Reviewing a dependency update through examples",
+        "subtitle": "A passing unit suite can miss a changed default in a public example.",
+        "body": "Run the smallest consumer project against both versions. Compare its output and inspect changes in warnings and generated files.",
+        "example": "Same input → previous output → candidate output",
+        "check": "Record intentional differences in release notes. Turn any unexpected behavior into a focused regression test."
+      }
+    ]
+  },
+  {
+    "name": "Avni Singh",
+    "username": "avni_charts",
+    "category": "Projects",
+    "tags": [
+      "Charts",
+      "Design"
+    ],
+    "bio": "I build dashboards for community projects.",
+    "articles": [
+      {
+        "title": "A chart for weeks with missing reports",
+        "subtitle": "A missing volunteer report can look like a week with zero activity.",
+        "body": "Represent unknown values explicitly. Show a gap in the line and explain missing coverage in the accompanying table.",
+        "example": "Week 1: 8 hours / Week 2: unknown / Week 3: 0 hours",
+        "check": "Ask a reader which week had no recorded work. The chart should make the distinction clear without relying on color alone."
+      },
+      {
+        "title": "Labels that survive a narrow chart",
+        "subtitle": "A full month of daily tick labels can become unreadable on a phone.",
+        "body": "Keep the entire series and reduce the number of visible axis labels. Choose ticks based on available width and measured label length.",
+        "example": "31 daily observations → 5 visible date labels",
+        "check": "Check the first and last label near the chart edge. Provide a table for anyone who needs the exact value on a hidden date."
+      },
+      {
+        "title": "Choosing a fair baseline for bar charts",
+        "subtitle": "Small differences can look dramatic when a bar begins close to its endpoint.",
+        "body": "For bars that encode magnitude by length, include zero. If the real question is change, plot the differences around a clearly marked zero line.",
+        "example": "April: 98 / May: 100 / change: +2",
+        "check": "Read the axis units aloud. A shift of two percentage points and a two percent relative change have different meanings."
+      }
+    ]
+  },
+  {
+    "name": "Harsh Bhat",
+    "username": "harsh_cs",
+    "category": "Programming",
+    "tags": [
+      "Algorithms",
+      "Learning"
+    ],
+    "bio": "I explain data structures with small, traceable examples.",
+    "articles": [
+      {
+        "title": "Why breadth-first search needs a visited set",
+        "subtitle": "A cycle can send a graph traversal back to a node already waiting in the queue.",
+        "body": "Mark nodes when enqueuing them. This prevents two parents in the same layer from scheduling a shared child twice.",
+        "example": "A → B, A → C, B → D, C → D",
+        "check": "Trace the queue after processing B and C. D should appear once, and a return edge to A should add nothing."
+      },
+      {
+        "title": "Binary search with an empty interval",
+        "subtitle": "Many off-by-one mistakes begin with two different definitions of the upper bound.",
+        "body": "Use a half-open interval with the upper index excluded. For a lower-bound search discard the midpoint only when its value is too small.",
+        "example": "if a[mid] < target: lo = mid + 1; otherwise: hi = mid",
+        "check": "Try an empty list, repeated values and a target larger than every item. The insertion index can equal the array length."
+      },
+      {
+        "title": "A sliding window for a weekly total",
+        "subtitle": "Summing seven days again at every position repeats most of the previous work.",
+        "body": "Compute the first full week once. Move forward by subtracting the outgoing value and adding the incoming one.",
+        "example": "nextTotal = total - values[i - 7] + values[i]",
+        "check": "Check the first two results against a direct sum. Decide how to handle missing calendar dates before treating seven entries as a week."
+      }
+    ]
+  },
+  {
+    "name": "Kavya Iyer",
+    "username": "kavya_editor",
+    "category": "Web Development",
+    "tags": [
+      "Editors",
+      "UX"
+    ],
+    "bio": "I work on tools for people who publish long articles.",
+    "articles": [
+      {
+        "title": "An autosave message readers can trust",
+        "subtitle": "A late response can make an editor say Saved while newer text is still pending.",
+        "body": "Assign a revision to each local change. Compare the response revision with the latest local revision before updating the indicator.",
+        "example": "Saved revision 18 / current revision 19 → unsaved changes",
+        "check": "Delay one response in a test. Serialize writes or check versions on the server as well so an older write cannot replace a newer draft."
+      },
+      {
+        "title": "Designing a useful article preview",
+        "subtitle": "A spacious editor can hide awkward title wraps on the published page.",
+        "body": "Render the preview through the same sanitized article component used for readers. Use the final typography and reserve the correct cover ratio.",
+        "example": "Draft → sanitized content → article view at 390px",
+        "check": "Check a long title, a wide code sample and an article without a subtitle. Returning to edit should preserve the draft and cursor."
+      },
+      {
+        "title": "The last five minutes before publishing a tutorial",
+        "subtitle": "A polished introduction can still lead readers into a broken example.",
+        "body": "Start from a clean project and follow only the steps in the draft. Record every missing import, unstated version and unexpected output.",
+        "example": "Fresh folder → first example → expected result → final exercise",
+        "check": "Read the page once on a phone. Keep commands copyable and give readers a clear checkpoint before they move to the next section."
+      }
+    ]
+  }
+]

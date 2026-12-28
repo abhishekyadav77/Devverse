@@ -8,10 +8,12 @@ import { sanitizeContent } from '../utils/sanitize.js';
 import { slugify } from '../utils/slugify.js';
 import { calcReadingTime, textFromHtml } from '../utils/text.js';
 import { SORTS, resolveSort } from '../services/listing.service.js';
-import { shouldCountView } from '../services/viewTracker.js';
 
 test('slugify', () => {
-  assert.equal(slugify('My Journey From Beginner to Full Stack Developer'), 'my-journey-from-beginner-to-full-stack-developer');
+  assert.equal(
+    slugify('My Journey From Beginner to Full Stack Developer'),
+    'my-journey-from-beginner-to-full-stack-developer',
+  );
   assert.equal(slugify('Hello & World!'), 'hello-and-world');
   assert.equal(slugify('Café Déjà Vu'), 'cafe-deja-vu');
   assert.equal(slugify('   '), '');
@@ -75,14 +77,4 @@ test('resolveSort ignores unsafe input', () => {
   assert.equal(resolveSort('__proto__'), SORTS.latest);
   assert.equal(resolveSort(['views']), SORTS.latest);
   assert.equal(resolveSort(undefined), SORTS.latest);
-});
-
-test('view tracker counts a viewer once per article and ignores bots', () => {
-  const req = (ip, ua = 'Mozilla/5.0') => ({ ip, get: (h) => (h.toLowerCase() === 'user-agent' ? ua : undefined) });
-  assert.equal(shouldCountView(req('1.1.1.1'), 'b1'), true);
-  assert.equal(shouldCountView(req('1.1.1.1'), 'b1'), false);
-  assert.equal(shouldCountView(req('1.1.1.1'), 'b2'), true);
-  assert.equal(shouldCountView(req('2.2.2.2'), 'b1'), true);
-  assert.equal(shouldCountView(req('3.3.3.3', 'Googlebot/2.1'), 'b1'), false);
-  assert.equal(shouldCountView(req('4.4.4.4', ''), 'b1'), false);
 });

@@ -1,31 +1,39 @@
-const WINDOW_MS = 30 * 60 * 1000; // one view per viewer per article per 30 minutes
-const MAX_ENTRIES = 50000;
-const BOT_PATTERN = /bot|crawl|spider|slurp|preview|embedly|headless|facebookexternalhit|curl|wget|python-requests|httpclient/i;
+import crypto from 'node:crypto';
+import mongoose from 'mongoose';
+import { env } from '../config/env.js';
+import Blog from '../models/Blog.js';
+import { recordView } from './stats.service.js';
 
-const seen = new Map(); // "viewer:blogId" -> expiry timestamp
+const viewSchema = new mongoose.Schema({ _id: String, expires: { type: Date, expires: 0 } });
+export const View = mongoose.model('View', viewSchema);
+const bots =
+  /bot|crawl|spider|slurp|preview|embedly|headless|facebookexternalhit|curl|wget|python-requests|httpclient/i;
 
-const prune = (now) => {
-  for (const [key, expires] of seen) if (expires <= now) seen.delete(key);
-};
-setInterval(() => prune(Date.now()), 10 * 60 * 1000).unref();
-
-// true when this request should count as a new view. In memory: resets on restart.
-export const shouldCountView = (req, blogId) => {
-  const userAgent = req.get('user-agent') || '';
-  if (!userAgent || BOT_PATTERN.test(userAgent)) return false;
-
-  const viewer = req.user ? `u:${req.user._id}` : `ip:${req.ip}`;
-  const key = `${viewer}:${blogId}`;
-  const now = Date.now();
-
-  const expires = seen.get(key);
-  if (expires && expires > now) return false;
-
-  if (seen.size >= MAX_ENTRIES) {
-    prune(now);
-    if (seen.size >= MAX_ENTRIES) seen.delete(seen.keys().next().value); // drop the oldest
+export async function countView(req, res, blogId) {
+  const agent = req.get('user-agent');
+  if (!agent || bots.test(agent)) return false;
+  let viewer = req.user?._id || req.cookies?.viewer;
+  if (!viewer || (!req.user && !/^[a-f0-9]{32}$/.test(viewer))) {
+    viewer = crypto.randomBytes(16).toString('hex');
+    res.cookie('viewer', viewer, { secure: env.isProd, httpOnly: true, sameSite: 'lax', maxAge: 1800000 });
   }
-  seen.delete(key);
-  seen.set(key, now + WINDOW_MS);
-  return true;
-};
+  const _id = crypto
+    .createHmac('sha256', env.jwtSecret)
+    .update(viewer + ':' + blogId)
+    .digest('hex');
+  try {
+    return await mongoose.connection.transaction(async () => {
+      const now = new Date();
+      const previous = await View.findById(_id);
+      if (previous?.expires > now) return false;
+      await View.updateOne({ _id }, { expires: new Date(now.getTime() + 1800000) }, { upsert: true });
+      const result = await Blog.updateOne({ _id: blogId }, { $inc: { views: 1 } }, { timestamps: false });
+      if (!result.matchedCount) throw new Error('Article no longer exists');
+      await recordView();
+      return true;
+    });
+  } catch (err) {
+    if (err.code !== 11000) console.error('View recording failed', err.name);
+    return false;
+  }
+}

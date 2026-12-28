@@ -23,24 +23,41 @@ async function orphanImages() {
     scan(blog.content);
     scan(blog.coverImage);
   }
-  for await (const user of User.find({ avatar: { $ne: '' } }).select('avatar').lean().cursor()) scan(user.avatar);
+  for await (const user of User.find({ avatar: { $ne: '' } })
+    .select('avatar')
+    .lean()
+    .cursor())
+    scan(user.avatar);
 
+  if (apply && referenced.size === 0)
+    throw new Error('No references found. Check database and Cloudinary settings before cleanup.');
   const orphans = [];
   let total = 0;
   let cursor;
   do {
     const page = await cloudinary.api.resources({
-      type: 'upload', resource_type: 'image', prefix: 'devverse/', max_results: 500, next_cursor: cursor,
+      type: 'upload',
+      resource_type: 'image',
+      prefix: 'devverse/',
+      max_results: 500,
+      next_cursor: cursor,
     });
     page.resources.forEach((r) => {
       total += 1;
-      if (!referenced.has(r.public_id) && Date.now() - new Date(r.created_at).getTime() > MIN_AGE_MS) orphans.push(r);
+      if (
+        /^devverse\/(?:posts|avatars)\/[a-f0-9]{24}-[a-f0-9]{12}$/.test(r.public_id) &&
+        !referenced.has(r.public_id) &&
+        Date.now() - new Date(r.created_at).getTime() > MIN_AGE_MS
+      )
+        orphans.push(r);
     });
     cursor = page.next_cursor;
   } while (cursor);
 
   const bytes = orphans.reduce((sum, r) => sum + (r.bytes || 0), 0);
-  console.log(`${total} images in Cloudinary, ${referenced.size} referenced, ${orphans.length} unreferenced (${(bytes / 1048576).toFixed(1)} MB)`);
+  console.log(
+    `${total} images in Cloudinary, ${referenced.size} referenced, ${orphans.length} unreferenced (${(bytes / 1048576).toFixed(1)} MB)`,
+  );
   orphans.slice(0, 20).forEach((r) => console.log(`  ${r.public_id}`));
   if (orphans.length > 20) console.log(`  ...and ${orphans.length - 20} more`);
 
@@ -49,7 +66,10 @@ async function orphanImages() {
     return;
   }
   for (let i = 0; i < orphans.length; i += 100) {
-    await cloudinary.api.delete_resources(orphans.slice(i, i + 100).map((r) => r.public_id), { resource_type: 'image', type: 'upload' });
+    await cloudinary.api.delete_resources(
+      orphans.slice(i, i + 100).map((r) => r.public_id),
+      { resource_type: 'image', type: 'upload' },
+    );
   }
   console.log(`\nDeleted ${orphans.length} files.`);
 }
@@ -64,7 +84,9 @@ async function main() {
   } else if (command === 'orphan-images') {
     await orphanImages();
   } else {
-    console.log('Usage:\n  npm run recount\n  npm run orphan-images            (dry run)\n  npm run orphan-images -- --apply (delete)');
+    console.log(
+      'Usage:\n  npm run recount\n  npm run orphan-images            (dry run)\n  npm run orphan-images -- --apply (delete)',
+    );
   }
 }
 

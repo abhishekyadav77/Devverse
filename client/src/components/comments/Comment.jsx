@@ -27,12 +27,18 @@ export default function Comment({ comment, topId, isReply = false, handlers }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
           {author ? (
-            <Link to={`/author/${author.username}`} className="font-semibold text-ink-900 hover:underline dark:text-white">{author.name}</Link>
+            <Link
+              to={`/author/${author.username}`}
+              className="font-semibold text-ink-900 hover:underline dark:text-white"
+            >
+              {author.name}
+            </Link>
           ) : (
             <span className="font-semibold">Deleted user</span>
           )}
           <span className="text-xs text-ink-500">
-            {timeAgo(comment.createdAt)}{comment.editedAt && ' (edited)'}
+            {timeAgo(comment.createdAt)}
+            {comment.editedAt && ' (edited)'}
           </span>
         </div>
 
@@ -53,7 +59,10 @@ export default function Comment({ comment, topId, isReply = false, handlers }) {
         ) : (
           <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink-800 dark:text-ink-200">
             {isReply && comment.replyTo && (
-              <Link to={`/author/${comment.replyTo.username}`} className="mr-1 font-medium text-brand-700 hover:underline dark:text-brand-300">
+              <Link
+                to={`/author/${comment.replyTo.username}`}
+                className="mr-1 font-medium text-brand-700 hover:underline dark:text-brand-300"
+              >
                 @{comment.replyTo.username}
               </Link>
             )}
@@ -70,18 +79,27 @@ export default function Comment({ comment, topId, isReply = false, handlers }) {
               aria-label={comment.liked ? 'Unlike comment' : 'Like comment'}
               className={`btn-ghost !gap-1.5 !px-2 !py-1 ${comment.liked ? '!text-red-600 dark:!text-red-400' : ''}`}
             >
-              <Heart size={14} fill={comment.liked ? 'currentColor' : 'none'} /> {formatCount(comment.likesCount)}
+              <Heart size={14} fill={comment.liked ? 'currentColor' : 'none'} />{' '}
+              {formatCount(comment.likesCount)}
             </button>
             <button type="button" onClick={startReply} className="btn-ghost !gap-1.5 !px-2 !py-1">
               <MessageCircle size={14} /> Reply
             </button>
             {isOwner && (
-              <button type="button" onClick={() => setEditing(true)} className="btn-ghost !gap-1.5 !px-2 !py-1">
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="btn-ghost !gap-1.5 !px-2 !py-1"
+              >
                 <Pencil size={14} /> Edit
               </button>
             )}
             {canDelete && (
-              <button type="button" onClick={() => handlers.onDelete(comment, topId)} className="btn-ghost !gap-1.5 !px-2 !py-1 hover:!text-red-600">
+              <button
+                type="button"
+                onClick={() => handlers.onDelete(comment, topId)}
+                className="btn-ghost !gap-1.5 !px-2 !py-1 hover:!text-red-600"
+              >
                 <Trash2 size={14} /> Delete
               </button>
             )}
@@ -108,6 +126,11 @@ export default function Comment({ comment, topId, isReply = false, handlers }) {
             {comment.replies.map((reply) => (
               <Comment key={reply._id} comment={reply} topId={comment._id} isReply handlers={handlers} />
             ))}
+            {comment.repliesCount > comment.replies.length && (
+              <button className="btn-secondary" onClick={() => handlers.onMore(comment)}>
+                More replies
+              </button>
+            )}
           </div>
         )}
       </div>

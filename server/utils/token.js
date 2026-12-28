@@ -10,10 +10,13 @@ const cookieOptions = {
   path: '/',
 };
 
-export const signToken = (userId) =>
-  jwt.sign({ id: userId }, env.jwtSecret, { expiresIn: env.jwtExpiresIn, algorithm: 'HS256' });
+export const signToken = (userId, version) =>
+  jwt.sign({ id: userId, version }, env.jwtSecret, { expiresIn: env.jwtExpiresIn, algorithm: 'HS256' });
 
 export const setAuthCookie = (res, token) =>
-  res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+  res.cookie(COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: (jwt.decode(token).exp - jwt.decode(token).iat) * 1000,
+  });
 
 export const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions);

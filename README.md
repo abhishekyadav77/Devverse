@@ -297,19 +297,9 @@ cd client
 npm install
 ```
 
-## 6. Configure Frontend Environment Variables
+## 6. Frontend configuration
 
-Create:
-
-```text
-client/.env
-```
-
-Example:
-
-```env
-VITE_API_URL=http://localhost:5000
-```
+Vite proxies /api to port 5000. No frontend secrets are needed. See [Production setup](PRODUCTION.md).
 
 ## 7. Start the Frontend
 
@@ -327,102 +317,13 @@ http://localhost:5173
 
 # 🧪 Testing
 
-DevVerse includes automated tests and smoke tests covering important application functionality.
+Use Node 24 and put mongod on PATH. From the repository root run npm test to start a disposable local replica set and run the server, smoke, integration and frontend suites. Run npm run build to produce client/dist.
 
-Run the test suite:
+## Deployment
 
-```bash
-npm test
-```
+Follow [Production setup](PRODUCTION.md) before deploying. The default service serves the API and frontend from the same origin. Never commit live credentials.
 
-Run smoke tests:
-
-```bash
-npm run smoke
-```
-
-Build the frontend:
-
-```bash
-cd client
-npm run build
-```
-
----
-
-# 🔐 Security & Environment Variables
-
-Sensitive credentials should never be committed to GitHub.
-
-Keep files such as these private:
-
-```text
-.env
-.env.local
-.env.production
-```
-
-Sensitive values include:
-
-- MongoDB credentials
-- JWT secrets
-- Cloudinary API secrets
-- Production API keys
-- Private configuration values
-
-For production deployment, configure environment variables directly in Vercel and Render.
-
----
-
-# ☁️ Deployment
-
-DevVerse is designed for a modern cloud deployment architecture:
-
-```text
-                         GitHub
-                            │
-                 ┌──────────┴──────────┐
-                 │                     │
-                 ▼                     ▼
-              Vercel                 Render
-             Frontend               Backend
-                 │                     │
-                 └──────────┬──────────┘
-                            │
-                            ▼
-                      MongoDB Atlas
-                            │
-                            ▼
-                        Cloudinary
-```
-
-### Frontend
-
-Deploy the `client` directory using:
-
-**Vercel**
-
-### Backend
-
-Deploy the `server` directory using:
-
-**Render**
-
-### Database
-
-Use:
-
-**MongoDB Atlas**
-
-### Media Storage
-
-Use:
-
-**Cloudinary**
-
----
-
-# 🖥️ Application Areas
+# Application Areas
 
 ## Public
 

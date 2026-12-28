@@ -1,3 +1,4 @@
+import { publishProblems } from '../utils/publish.js';
 import crypto from 'crypto';
 import Blog from '../models/Blog.js';
 import Category from '../models/Category.js';
@@ -28,14 +29,21 @@ const resolveTags = async (names = []) => {
   const unique = new Map();
   names.forEach((name) => {
     const slug = slugify(name);
-    if (slug && !unique.has(slug)) unique.set(slug, name.trim());
+    if (!slug) throw ApiError.badRequest('Each tag must include letters or digits');
+    if (!unique.has(slug)) unique.set(slug, name.trim());
   });
-  const tags = await Promise.all(
-    [...unique].map(([slug, name]) =>
-      Tag.findOneAndUpdate({ slug }, { $setOnInsert: { name, slug } }, { upsert: true, new: true })
-    )
-  );
-  return tags.map((t) => t._id);
+  const ids = [];
+  for (const [slug, name] of unique) {
+    const tag =
+      (await Tag.findOne({ name })) ||
+      (await Tag.findOneAndUpdate(
+        { slug },
+        { $setOnInsert: { name, slug } },
+        { upsert: true, returnDocument: 'after' },
+      ));
+    ids.push(tag._id);
+  }
+  return ids;
 };
 
 // Copies validated editor fields onto a blog document
@@ -56,17 +64,10 @@ export const applyFields = async (blog, data) => {
   blog.category = data.category;
   blog.tags = await resolveTags(data.tags);
   blog.seo = { title: data.seoTitle, description: data.seoDescription };
-    blog.modifiedAt = new Date();
+  blog.modifiedAt = new Date();
 };
 
-export const getPublishProblems = (blog) => {
-  const problems = [];
-  if ((blog.title || '').trim().length < 5) problems.push('Add a title (at least 5 characters)');
-  if (textFromHtml(blog.content).length < 50) problems.push('Write at least a few sentences of content');
-  if (!blog.category) problems.push('Choose a category');
-  if (!blog.coverImage) problems.push('Add a cover image');
-  return problems;
-};
+export const getPublishProblems = (blog) => publishProblems(blog, textFromHtml(blog.content).length);
 
 export const assertPublishable = (blog) => {
   const problems = getPublishProblems(blog);
@@ -76,5 +77,6 @@ export const assertPublishable = (blog) => {
 export const liveFilter = () => ({
   status: 'published',
   isHidden: false,
+  authorSuspended: { $ne: true },
   publishedAt: { $lte: new Date() },
 });

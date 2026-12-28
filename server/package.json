@@ -5,17 +5,17 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "start": "node server.js",
     "make-admin": "node scripts/makeAdmin.js",
     "seed": "node seed/seed.js",
-    "test": "node --test",
+    "test": "node --test && node scripts/integration.js",
     "smoke": "node scripts/smoke.js",
     "recount": "node scripts/maintenance.js recount",
     "orphan-images": "node scripts/maintenance.js orphan-images"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -29,14 +29,10 @@
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongodb": "^7.7.0",
-    "mongoose": "^8.7.2",
+    "mongoose": "^9.13.7",
     "morgan": "^1.10.0",
     "multer": "^2.4.0",
     "sanitize-html": "^2.18.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.7"
+    "zod": "^4.6.7"
   }
 }

@@ -1,3 +1,4 @@
+import { transactional } from '../utils/transaction.js';
 import User from '../models/User.js';
 import Blog from '../models/Blog.js';
 import Comment from '../models/Comment.js';
@@ -33,7 +34,22 @@ export const getStats = asyncHandler(async (req, res) => {
         $group: {
           _id: null,
           total: { $sum: 1 },
-          published: { $sum: { $cond: [{ $eq: ['$status', 'published'] }, 1, 0] } },
+          published: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$status', 'published'] },
+                    { $lte: ['$publishedAt', new Date()] },
+                    { $eq: ['$isHidden', false] },
+                    { $ne: ['$authorSuspended', true] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
           drafts: { $sum: { $cond: [{ $eq: ['$status', 'draft'] }, 1, 0] } },
           hidden: { $sum: { $cond: ['$isHidden', 1, 0] } },
           views: { $sum: '$views' },
@@ -43,7 +59,7 @@ export const getStats = asyncHandler(async (req, res) => {
     ]),
     Comment.countDocuments(),
     User.find().sort({ createdAt: -1 }).limit(5).select('name username avatar role status createdAt').lean(),
-    Blog.find({ status: 'published', publishedAt: { $lte: now } })
+    Blog.find(liveFilter())
       .sort({ publishedAt: -1 })
       .limit(5)
       .select('title slug views publishedAt isHidden author')
@@ -93,7 +109,9 @@ export const getAnalytics = asyncHandler(async (req, res) => {
   const [postRows, userRows, usersBefore, viewRows, categories] = await Promise.all([
     Blog.aggregate([
       { $match: { status: 'published', publishedAt: { $gte: start, $lte: now } } },
-      { $group: { _id: { $dateToString: { format: DAY_FORMAT, date: '$publishedAt' } }, count: { $sum: 1 } } },
+      {
+        $group: { _id: { $dateToString: { format: DAY_FORMAT, date: '$publishedAt' } }, count: { $sum: 1 } },
+      },
     ]),
     User.aggregate([
       { $match: { createdAt: { $gte: start } } },
@@ -144,7 +162,12 @@ export const listUsers = asyncHandler(async (req, res) => {
   if (rx) filter.$or = [{ name: rx }, { username: rx }, { email: rx }];
 
   const [users, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1, _id: -1 }).skip(pg.skip).limit(pg.limit).select(USER_FIELDS).lean(),
+    User.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(pg.skip)
+      .limit(pg.limit)
+      .select(USER_FIELDS)
+      .lean(),
     User.countDocuments(filter),
   ]);
 
@@ -160,19 +183,38 @@ export const listUsers = asyncHandler(async (req, res) => {
     res,
     { users: users.map((u) => ({ ...u, postsCount: countMap.get(String(u._id)) || 0 })) },
     200,
-    { pagination: buildPagination(pg, total) }
+    { pagination: buildPagination(pg, total) },
   );
 });
 
 const setUserStatus = (status) =>
-  asyncHandler(async (req, res) => {
+  transactional(async (req) => {
     const target = await User.findById(req.params.id).select('role');
     if (!target) throw ApiError.notFound('User not found');
-    if (target._id.equals(req.user._id)) throw ApiError.badRequest("You can't change your own account status");
-    if (status === 'suspended' && target.role === 'admin') throw ApiError.forbidden("Admin accounts can't be suspended");
+    if (target._id.equals(req.user._id))
+      throw ApiError.badRequest("You can't change your own account status");
+    if (status === 'suspended' && target.role === 'admin')
+      throw ApiError.forbidden("Admin accounts can't be suspended");
 
-    const user = await User.findByIdAndUpdate(target._id, { status }, { new: true }).select(USER_FIELDS).lean();
-    sendSuccess(res, { user });
+    const user = await User.findByIdAndUpdate(
+      target._id,
+      {
+        $set: { status },
+        ...(status === 'suspended' && {
+          $inc: { sessionVersion: 1 },
+          $unset: { otp: 1, resetPasswordToken: 1, resetPasswordExpires: 1 },
+        }),
+      },
+      { returnDocument: 'after' },
+    )
+      .select(USER_FIELDS)
+      .lean();
+    await Blog.updateMany(
+      { author: target._id },
+      { authorSuspended: status === 'suspended' },
+      { timestamps: false },
+    );
+    return { user };
   });
 
 export const suspendUser = setUserStatus('suspended');
@@ -210,7 +252,7 @@ const setHidden = (hidden) =>
     const blog = await Blog.findOneAndUpdate(
       { _id: req.params.id, status: { $in: PUBLIC_STATUSES } },
       { isHidden: hidden },
-      { new: true }
+      { returnDocument: 'after' },
     ).select('title slug isHidden');
     if (!blog) throw ApiError.notFound('Post not found');
     sendSuccess(res, { blog });
@@ -219,11 +261,11 @@ const setHidden = (hidden) =>
 export const hidePost = setHidden(true);
 export const restorePost = setHidden(false);
 
-export const deletePost = asyncHandler(async (req, res) => {
+export const deletePost = transactional(async (req) => {
   const blog = await Blog.findOneAndDelete({ _id: req.params.id, status: { $in: PUBLIC_STATUSES } });
   if (!blog) throw ApiError.notFound('Post not found');
   await deleteBlogDependents(blog._id);
-  sendSuccess(res, { message: 'Post deleted' });
+  return { message: 'Post deleted' };
 });
 
 // ---------- Comments ----------
@@ -275,12 +317,9 @@ export const listTags = asyncHandler(async (req, res) => {
     : [];
   const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
 
-  sendSuccess(
-    res,
-    { tags: tags.map((t) => ({ ...t, postCount: countMap.get(String(t._id)) || 0 })) },
-    200,
-    { pagination: buildPagination(pg, total) }
-  );
+  sendSuccess(res, { tags: tags.map((t) => ({ ...t, postCount: countMap.get(String(t._id)) || 0 })) }, 200, {
+    pagination: buildPagination(pg, total),
+  });
 });
 
 export const updateTag = asyncHandler(async (req, res) => {
@@ -289,21 +328,21 @@ export const updateTag = asyncHandler(async (req, res) => {
 
   const slug = slugify(req.body.name);
   if (!slug) throw ApiError.badRequest('Use letters or numbers in the name');
-  if (await Tag.exists({ slug, _id: { $ne: tag._id } })) {
+  if (await Tag.exists({ $or: [{ slug }, { name: req.body.name }], _id: { $ne: tag._id } })) {
     throw new ApiError(409, 'A tag with that name already exists');
   }
 
   tag.name = req.body.name;
-  tag.slug = slug;
+  // Preserve public tag links on rename.
   await tag.save();
   sendSuccess(res, { tag });
 });
 
-export const deleteTag = asyncHandler(async (req, res) => {
+export const deleteTag = transactional(async (req) => {
   const tag = await Tag.findById(req.params.id);
   if (!tag) throw ApiError.notFound('Tag not found');
 
   const result = await Blog.updateMany({ tags: tag._id }, { $pull: { tags: tag._id } });
   await tag.deleteOne();
-  sendSuccess(res, { message: 'Tag deleted', removedFrom: result.modifiedCount });
+  return { message: 'Tag deleted', removedFrom: result.modifiedCount };
 });

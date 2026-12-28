@@ -44,7 +44,9 @@ export default function NotificationBell() {
     setOpen(false);
     if (n.read) return;
     setUnread((u) => Math.max(0, u - 1));
-    markRead(n._id).then(setUnread).catch(() => {});
+    markRead(n._id)
+      .then(setUnread)
+      .catch(() => {});
   };
 
   const onMarkAll = async () => {
@@ -75,7 +77,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 dark:border-ink-700 dark:bg-ink-900">
+        <div className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-lg border border-ink-200 bg-white shadow-md sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 dark:border-ink-700 dark:bg-ink-900">
           <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3 dark:border-ink-800">
             <p className="font-semibold text-ink-900 dark:text-white">Notifications</p>
             <button
@@ -89,18 +91,33 @@ export default function NotificationBell() {
           </div>
 
           <div className="max-h-[60vh] overflow-y-auto divide-y divide-ink-100 dark:divide-ink-800">
-            {state.loading && state.items.length === 0 &&
+            {state.loading &&
+              state.items.length === 0 &&
               Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="flex gap-3 px-4 py-3" role="status" aria-label="Loading notifications">
+                <div
+                  key={i}
+                  className="flex gap-3 px-4 py-3"
+                  role="status"
+                  aria-label="Loading notifications"
+                >
                   <Skeleton className="h-10 w-10 !rounded-full" />
-                  <div className="flex-1 space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-3 w-16" /></div>
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
                 </div>
               ))}
-            {state.error && <p className="px-4 py-6 text-center text-sm text-red-600" role="alert">{state.error}</p>}
+            {state.error && (
+              <p className="px-4 py-6 text-center text-sm text-red-600" role="alert">
+                {state.error}
+              </p>
+            )}
             {!state.loading && !state.error && state.items.length === 0 && (
               <p className="px-4 py-10 text-center text-sm text-ink-500">You're all caught up.</p>
             )}
-            {state.items.map((n) => <NotificationItem key={n._id} notification={n} onOpen={onOpenItem} />)}
+            {state.items.map((n) => (
+              <NotificationItem key={n._id} notification={n} onOpen={onOpenItem} />
+            ))}
           </div>
 
           <Link

@@ -33,10 +33,13 @@ const userSchema = new mongoose.Schema(
     followersCount: { type: Number, default: 0 },
     followingCount: { type: Number, default: 0 },
     passwordChangedAt: Date,
+    sessionVersion: { type: Number, default: 0 },
+    recoveryPhone: { type: String, select: false },
+    otp: { type: mongoose.Schema.Types.Mixed, select: false },
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 userSchema.pre('save', async function () {
@@ -61,6 +64,9 @@ userSchema.methods.createPasswordResetToken = function () {
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password;
+    delete ret.sessionVersion;
+    delete ret.recoveryPhone;
+    delete ret.otp;
     delete ret.resetPasswordToken;
     delete ret.resetPasswordExpires;
     delete ret.passwordChangedAt;

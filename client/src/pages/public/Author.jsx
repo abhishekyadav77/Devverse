@@ -51,12 +51,12 @@ export default function Author() {
 
   const fetcher = useCallback(
     () => listBlogs({ author: username, sort, page, limit: 9 }),
-    [username, sort, page]
+    [username, sort, page],
   );
   const [posts, retry] = usePagedBlogs(fetcher);
 
   const author = profile.data?.user;
-    useSeo(
+  useSeo(
     author
       ? {
           title: `${author.name} (@${author.username})`,
@@ -65,7 +65,7 @@ export default function Author() {
           path: `/author/${author.username}`,
           type: 'profile',
         }
-      : { noindex: !!profile.error }
+      : { noindex: !!profile.error },
   );
 
   const onFollowChange = (followersCount, isFollowing) =>
@@ -82,8 +82,16 @@ export default function Author() {
       <div className="container-page py-20">
         <EmptyState
           title={notFound ? "We couldn't find that author" : 'Could not load this profile'}
-          text={notFound ? 'The username may be misspelled, or the account is no longer active.' : profile.error.message}
-          action={<Link to="/explore" className="btn-primary">Browse articles</Link>}
+          text={
+            notFound
+              ? 'The username may be misspelled, or the account is no longer active.'
+              : profile.error.message
+          }
+          action={
+            <Link to="/explore" className="btn-primary">
+              Browse articles
+            </Link>
+          }
         />
       </div>
     );
@@ -93,7 +101,7 @@ export default function Author() {
   const socials = SOCIALS.filter((s) => author[s.key]);
 
   return (
-    <section className="container-page py-12">
+    <section className="container-page pt-7 sm:pt-10">
       <header className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <Avatar src={author.avatar} name={author.name} size="lg" />
 
@@ -104,13 +112,21 @@ export default function Author() {
               <p className="text-ink-500">@{author.username}</p>
             </div>
             {isMe ? (
-              <Link to="/dashboard/profile" className="btn-secondary">Edit profile</Link>
+              <Link to="/dashboard/profile" className="btn-secondary">
+                Edit profile
+              </Link>
             ) : (
-              <FollowButton userId={author._id} initialFollowing={profile.data.isFollowing} onChange={onFollowChange} />
+              <FollowButton
+                userId={author._id}
+                initialFollowing={profile.data.isFollowing}
+                onChange={onFollowChange}
+              />
             )}
           </div>
 
-          {author.bio && <p className="mt-4 max-w-2xl whitespace-pre-line text-ink-700 dark:text-ink-200">{author.bio}</p>}
+          {author.bio && (
+            <p className="mt-4 max-w-2xl whitespace-pre-line text-ink-700 dark:text-ink-200">{author.bio}</p>
+          )}
 
           {socials.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
@@ -136,7 +152,8 @@ export default function Author() {
           </dl>
 
           <p className="mt-4 text-xs text-ink-500">
-            Joined {new Date(author.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            Joined{' '}
+            {new Date(author.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
           </p>
         </div>
       </header>
@@ -152,9 +169,21 @@ export default function Author() {
           onRetry={retry}
           page={page}
           onPageChange={setPage}
-          emptyTitle={isMe ? "You haven't published anything yet" : `${author.name.split(' ')[0]} hasn't published anything yet`}
-          emptyText={isMe ? 'Publish a post and it will appear here.' : 'Follow them to be notified when they do.'}
-          emptyAction={isMe ? <Link to="/dashboard/write" className="btn-primary">Start writing</Link> : undefined}
+          emptyTitle={
+            isMe
+              ? "You haven't published anything yet"
+              : `${author.name.split(' ')[0]} hasn't published anything yet`
+          }
+          emptyText={
+            isMe ? 'Publish a post and it will appear here.' : 'Follow them to be notified when they do.'
+          }
+          emptyAction={
+            isMe ? (
+              <Link to="/dashboard/write" className="btn-primary">
+                Start writing
+              </Link>
+            ) : undefined
+          }
         />
       </div>
     </section>

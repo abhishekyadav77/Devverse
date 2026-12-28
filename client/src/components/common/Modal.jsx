@@ -25,10 +25,20 @@ export default function Modal({ open, title, onClose, children }) {
       className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="modal-title" className="card w-full max-w-md p-6 shadow-xl">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        className="card max-h-[90dvh] w-full max-w-md overflow-y-auto p-5 shadow-md"
+      >
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} className="btn-ghost !p-1.5" aria-label="Close"><X size={18} /></button>
+          <h2 id="modal-title" className="text-lg font-bold">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} className="btn-ghost !p-1.5" aria-label="Close">
+            <X size={18} />
+          </button>
         </div>
         {children}
       </div>

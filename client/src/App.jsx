@@ -23,6 +23,7 @@ const Login = lazy(() => import('./pages/public/Login.jsx'));
 const Register = lazy(() => import('./pages/public/Register.jsx'));
 const ForgotPassword = lazy(() => import('./pages/public/ForgotPassword.jsx'));
 const ResetPassword = lazy(() => import('./pages/public/ResetPassword.jsx'));
+const Newsletter = lazy(() => import('./pages/public/Newsletter.jsx'));
 const NotFound = lazy(() => import('./pages/public/NotFound.jsx'));
 
 const DashboardOverview = lazy(() => import('./pages/dashboard/Overview.jsx'));
@@ -47,11 +48,11 @@ export default function App() {
   return (
     <Suspense fallback={<Spinner className="min-h-screen" />}>
       <Routes>
-
         {/* Public */}
         <Route element={<MainLayout />}>
           <Route index element={<Home />} />
           <Route path="explore" element={<Explore />} />
+          <Route path="newsletter" element={<Newsletter />} />
           <Route path="about" element={<About />} />
           <Route path="blog/:slug" element={<BlogDetails />} />
           <Route path="category/:slug" element={<Category />} />
@@ -61,7 +62,13 @@ export default function App() {
         </Route>
 
         {/* Auth */}
-        <Route element={<GuestRoute><AuthLayout /></GuestRoute>}>
+        <Route
+          element={
+            <GuestRoute>
+              <AuthLayout />
+            </GuestRoute>
+          }
+        >
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
@@ -109,7 +116,6 @@ export default function App() {
         <Route element={<MainLayout />}>
           <Route path="*" element={<NotFound />} />
         </Route>
-
       </Routes>
     </Suspense>
   );

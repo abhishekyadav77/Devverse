@@ -6,9 +6,10 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { COOKIE_NAME } from '../utils/token.js';
 
 const loadUserFromToken = async (token) => {
-    const decoded = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
+  const decoded = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
   const user = await User.findById(decoded.id);
   if (!user) throw ApiError.unauthorized('This account no longer exists');
+  if (decoded.version !== user.sessionVersion) throw ApiError.unauthorized('Session expired. Log in again.');
   if (user.status === 'suspended') throw ApiError.forbidden('Your account has been suspended');
   if (user.passwordChangedAt && decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
     throw ApiError.unauthorized('Your password was changed. Please log in again');

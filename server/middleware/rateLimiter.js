@@ -34,5 +34,15 @@ export const loginAccountLimiter = limiter({
   windowMs: 60 * 60 * 1000,
   limit: 20,
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => `login:${String(req.body?.email || '').toLowerCase().slice(0, 254)}`,
+  keyGenerator: (req) =>
+    `login:${String(req.body?.email || '')
+      .toLowerCase()
+      .slice(0, 254)}`,
 });
+export const recoveryLimiter = limiter({ windowMs: 3600000, limit: 12 });
+export const recoveryAccountLimiter = limiter({
+  windowMs: 3600000,
+  limit: 5,
+  keyGenerator: (req) => req.user?.email || req.body.email,
+});
+export const phoneLimiter = limiter({ windowMs: 3600000, limit: 5, keyGenerator: (req) => req.body.phone });

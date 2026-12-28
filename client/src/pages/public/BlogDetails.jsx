@@ -31,7 +31,9 @@ export default function BlogDetails() {
   }, [slug]);
 
   const { blog } = state;
-  const notLive = !!blog && (blog.status !== 'published' || blog.isHidden || isFuture(blog.publishedAt));
+  const notLive =
+    !!blog &&
+    (blog.status !== 'published' || blog.isHidden || blog.authorSuspended || isFuture(blog.publishedAt));
 
   // Drafts, scheduled and hidden previews are never indexed
   useSeo(
@@ -48,7 +50,7 @@ export default function BlogDetails() {
           }
       : state.error
         ? { title: 'Article not found', noindex: true }
-        : {}
+        : {},
   );
 
   // Arriving from a comment/reply notification: jump to the discussion once the page has loaded
@@ -67,22 +69,28 @@ export default function BlogDetails() {
         <EmptyState
           title={notFound ? "This article isn't available" : 'Could not load this article'}
           text={notFound ? 'It may have been moved, unpublished or deleted.' : state.error.message}
-          action={<Link to="/explore" className="btn-primary">Browse articles</Link>}
+          action={
+            <Link to="/explore" className="btn-primary">
+              Browse articles
+            </Link>
+          }
         />
       </div>
     );
   }
 
   return (
-    <div className="container-page py-12">
+    <div className="container-page pt-7 sm:pt-10">
       {notLive && (
         <div className="mx-auto mb-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
           <span>
             {blog.isHidden
               ? 'This post was hidden by moderators. Only you and admins can see it.'
-              : `${blog.status === 'draft' ? 'This is a draft.' : 'This post is not public yet.'} Only you can see it.`}
+              : `${blog.status === 'draft' ? 'This is a draft.' : 'This post is not public yet.'} Only the author and admins can see it.`}
           </span>
-          <Link to={`/dashboard/posts/${blog._id}/edit`} className="font-semibold underline">Edit post</Link>
+          <Link to={`/dashboard/posts/${blog._id}/edit`} className="font-semibold underline">
+            Edit post
+          </Link>
         </div>
       )}
 
@@ -94,7 +102,9 @@ export default function BlogDetails() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-ink-200 py-3 dark:border-ink-800">
             <div className="flex items-center gap-1">
               <LikeButton blogId={blog._id} initialCount={blog.likesCount} />
-              <a href="#comments" className="btn-ghost"><MessageCircle size={18} /> Comments</a>
+              <a href="#comments" className="btn-ghost">
+                <MessageCircle size={18} /> Comments
+              </a>
             </div>
             <div className="flex items-center gap-1">
               <BookmarkButton blogId={blog._id} label />

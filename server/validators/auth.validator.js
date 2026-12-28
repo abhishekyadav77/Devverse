@@ -1,8 +1,20 @@
 import { z } from 'zod';
 
 const RESERVED_USERNAMES = [
-  'admin', 'api', 'bookmarks', 'profile', 'settings', 'login', 'register',
-  'explore', 'search', 'dashboard', 'me', 'null', 'undefined', 'devverse',
+  'admin',
+  'api',
+  'bookmarks',
+  'profile',
+  'settings',
+  'login',
+  'register',
+  'explore',
+  'search',
+  'dashboard',
+  'me',
+  'null',
+  'undefined',
+  'devverse',
 ];
 
 export const emailField = z
@@ -17,7 +29,8 @@ export const passwordField = z
   .min(8, 'Password must be at least 8 characters')
   .max(72, 'Password must be 72 characters or fewer')
   .regex(/[A-Za-z]/, 'Password must include at least one letter')
-  .regex(/\d/, 'Password must include at least one number');
+  .regex(/\d/, 'Password must include at least one number')
+  .refine((v) => Buffer.byteLength(v) <= 72, 'Password exceeds 72 UTF-8 bytes');
 
 export const usernameField = z
   .string({ required_error: 'Username is required' })
@@ -55,7 +68,10 @@ export const resetPasswordSchema = z.object({
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string({ required_error: 'Current password is required' }).min(1, 'Current password is required').max(72),
+    currentPassword: z
+      .string({ required_error: 'Current password is required' })
+      .min(1, 'Current password is required')
+      .max(72),
     newPassword: passwordField,
   })
   .refine((d) => d.currentPassword !== d.newPassword, {

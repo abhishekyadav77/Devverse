@@ -10,3 +10,4 @@ server/uploads/*
 .idea/
 coverage/
 .vercel/
+!.env.example

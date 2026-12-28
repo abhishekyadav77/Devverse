@@ -30,16 +30,14 @@ async function main() {
     console.error('Refusing to seed with NODE_ENV=production.');
     process.exit(1);
   }
-  const force = process.argv.includes('--force');
 
   await mongoose.connect(env.mongoUri);
   console.log(`Seeding ${mongoose.connection.host}/${mongoose.connection.name}`);
   await Promise.all([Blog.init(), Like.init(), Bookmark.init(), Follow.init(), Comment.init()]);
 
   const realAccounts = await User.countDocuments({ email: { $not: DEMO_EMAIL_PATTERN } });
-  if (realAccounts > 0 && !force) {
-    console.error(`This database has ${realAccounts} non-demo account(s). The seed only adds and removes demo data,`);
-    console.error('but if you are sure, run it again with --force:  npm run seed -- --force');
+  if (realAccounts > 0) {
+    console.error('Use a dedicated empty demo database. Non-demo accounts detected.');
     process.exit(1);
   }
 
@@ -57,7 +55,7 @@ async function main() {
     const doc = await Category.findOneAndUpdate(
       { slug },
       { $setOnInsert: { name, slug, description: '' } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' },
     );
     categoryIds.set(name, doc._id);
   }
@@ -85,7 +83,10 @@ async function main() {
   const blogs = [];
   for (const [i, post] of POSTS.entries()) {
     const publishedAt = new Date(Date.now() - (27 - Math.round(i * 2.1)) * DAY - ((i * 7919) % 720) * 60000);
-    const blog = new Blog({ author: byUsername.get(post.author)._id, slug: await generateUniqueSlug(post.title) });
+    const blog = new Blog({
+      author: byUsername.get(post.author)._id,
+      slug: await generateUniqueSlug(post.title),
+    });
     await applyFields(blog, {
       title: post.title,
       subtitle: post.subtitle,
@@ -120,7 +121,8 @@ async function main() {
   const writers = users.filter((u) => u.role !== 'admin');
   for (const follower of writers) {
     for (const target of writers) {
-      if (!follower._id.equals(target._id) && random() < 0.4) follows.push({ follower: follower._id, following: target._id });
+      if (!follower._id.equals(target._id) && random() < 0.4)
+        follows.push({ follower: follower._id, following: target._id });
     }
   }
   await Promise.all([
@@ -137,7 +139,8 @@ async function main() {
     commenters.push(pickOne(others.filter((u) => !u._id.equals(commenters[0]._id))));
 
     for (const [j, commenter] of commenters.entries()) {
-      const when = (offsetHours) => new Date(Math.min(blog.publishedAt.getTime() + offsetHours * 3600000, Date.now() - 60000));
+      const when = (offsetHours) =>
+        new Date(Math.min(blog.publishedAt.getTime() + offsetHours * 3600000, Date.now() - 60000));
       const top = await Comment.create({
         blog: blog._id,
         author: commenter._id,
@@ -161,19 +164,22 @@ async function main() {
   }
 
   // 7) Thirty days of view history so the analytics charts have something to show
-  const stats = Array.from({ length: 30 }, (_, d) => ({
-    updateOne: {
-      filter: { date: new Date(Date.now() - d * DAY).toISOString().slice(0, 10) },
-      update: { $setOnInsert: { views: 20 + Math.floor(random() * 100) } },
-      upsert: true,
-    },
-  }));
-  await DailyStat.bulkWrite(stats);
+  const days = new Map();
+  for (const blog of blogs) {
+    const date = blog.publishedAt.toISOString().slice(0, 10);
+    days.set(date, (days.get(date) || 0) + blog.views);
+  }
+  await DailyStat.deleteMany({ demo: true });
+  for (const [date, views] of days) {
+    await DailyStat.updateOne({ date }, { $setOnInsert: { views, demo: true } }, { upsert: true });
+  }
 
   // 8) Make every counter match the rows that were just created
   await recountCounters();
 
-  console.log(`\nCreated ${users.length} accounts, ${blogs.length} posts, ${commentCount} comments, ${likes.length} likes, ${bookmarks.length} bookmarks, ${follows.length} follows.`);
+  console.log(
+    `\nCreated ${users.length} accounts, ${blogs.length} posts, ${commentCount} comments, ${likes.length} likes, ${bookmarks.length} bookmarks, ${follows.length} follows.`,
+  );
   console.log(`\nDemo logins (password for all: ${DEMO_PASSWORD})`);
   users.forEach((u) => console.log(`  ${u.role === 'admin' ? 'admin ' : 'writer'}  ${u.email}`));
   console.log('\nThese are fake accounts for local development. Never seed a production database.');

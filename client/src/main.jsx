@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
@@ -10,6 +10,7 @@ import { NotificationsProvider } from './context/NotificationsContext.jsx';
 import ErrorBoundary from './components/common/ErrorBoundary.jsx';
 import './index.css';
 
+const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
@@ -18,14 +19,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <AuthProvider>
             <BookmarksProvider>
               <NotificationsProvider>
-                <BrowserRouter>
-                  <App />
-                </BrowserRouter>
+                <RouterProvider router={router} />
               </NotificationsProvider>
             </BookmarksProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
     </ErrorBoundary>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

@@ -16,7 +16,7 @@ export default function Search() {
   const q = (params.get('q') || '').trim();
   const { page, sort, setPage, setSort } = useListParams();
   const [input, setInput] = useState(q);
-    useSeo({ title: q ? `${q} - Search` : 'Search', noindex: true });
+  useSeo({ title: q ? `${q} - Search` : 'Search', noindex: true });
 
   // Keep the box in sync when the navbar search changes the URL
   useEffect(() => setInput(q), [q]);
@@ -26,7 +26,7 @@ export default function Search() {
       q.length >= MIN_QUERY
         ? searchBlogs({ q, sort, page, limit: 9 })
         : Promise.resolve({ blogs: [], pagination: null }),
-    [q, sort, page]
+    [q, sort, page],
   );
   const [state, retry] = usePagedBlogs(fetcher);
 
@@ -42,22 +42,27 @@ export default function Search() {
   const tooShort = q.length < MIN_QUERY;
 
   return (
-    <section className="container-page py-12">
+    <section className="container-page pt-7 sm:pt-10">
       <h1 className="text-4xl font-extrabold">Search</h1>
 
       <form onSubmit={onSubmit} role="search" className="mt-6 flex max-w-xl gap-2">
         <div className="relative flex-1">
-          <SearchIcon size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+          <SearchIcon
+            size={16}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400"
+          />
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             className="input pl-10"
-            placeholder="Search titles, content, tags, categories, authors"
+            placeholder="Search DevVerse"
             aria-label="Search articles"
             maxLength={100}
           />
         </div>
-        <button type="submit" className="btn-primary">Search</button>
+        <button type="submit" className="btn-primary">
+          Search
+        </button>
       </form>
 
       {tooShort ? (
@@ -65,14 +70,22 @@ export default function Search() {
           <EmptyState
             title={q ? 'Search for at least 2 characters' : 'What are you looking for?'}
             text="Search by title, article text, tag, category or author name."
-            action={<Link to="/explore" className="btn-secondary">Or browse everything</Link>}
+            action={
+              <Link to="/explore" className="btn-secondary">
+                Or browse everything
+              </Link>
+            }
           />
         </div>
       ) : (
         <>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
             <p className="text-lg font-semibold text-ink-900 dark:text-white" aria-live="polite">
-              {state.loading ? 'Searching...' : state.error ? '' : `${total} ${total === 1 ? 'result' : 'results'} for "${q}"`}
+              {state.loading
+                ? 'Searching...'
+                : state.error
+                  ? ''
+                  : `${total} ${total === 1 ? 'result' : 'results'} for "${q}"`}
             </p>
             <SortTabs value={sort} onChange={setSort} />
           </div>
@@ -85,7 +98,11 @@ export default function Search() {
               onPageChange={setPage}
               emptyTitle={`No results for "${q}"`}
               emptyText="Try a different spelling, a shorter term, or browse by category."
-              emptyAction={<Link to="/explore" className="btn-primary">Browse articles</Link>}
+              emptyAction={
+                <Link to="/explore" className="btn-primary">
+                  Browse articles
+                </Link>
+              }
             />
           </div>
         </>

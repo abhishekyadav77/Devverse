@@ -8,6 +8,7 @@ export function BookmarksProvider({ children }) {
   const { user } = useAuth();
   const userId = user?._id;
   const [ids, setIds] = useState(() => new Set());
+  const ready = useRef(false);
   const idsRef = useRef(ids);
 
   useEffect(() => {
@@ -16,13 +17,20 @@ export function BookmarksProvider({ children }) {
 
   // Load the viewer's bookmarked ids once per login
   useEffect(() => {
+    ready.current = false;
     if (!userId) {
       setIds(new Set());
       return undefined;
     }
     let active = true;
     getBookmarkIds()
-      .then((list) => active && setIds(new Set(list.map(String))))
+      .then((list) => {
+        if (active) {
+          ready.current = true;
+          idsRef.current = new Set(list.map(String));
+          setIds(idsRef.current);
+        }
+      })
       .catch(() => {});
     return () => {
       active = false;
@@ -33,6 +41,7 @@ export function BookmarksProvider({ children }) {
 
   // Optimistic: flips immediately, rolls back if the request fails. Resolves to the new saved state.
   const toggle = useCallback(async (blogId) => {
+    if (!ready.current) throw new Error('Saved articles unavailable. Retry shortly or refresh.');
     const key = String(blogId);
     const wasSaved = idsRef.current.has(key);
     const apply = (saved) =>

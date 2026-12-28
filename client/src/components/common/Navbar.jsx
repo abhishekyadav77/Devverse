@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, PenLine, Search, X } from 'lucide-react';
 import Logo from './Logo.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -9,8 +9,8 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { useToast } from '../../context/ToastContext.jsx';
 
 const links = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/explore', label: 'Explore', end: true },
+  { to: '/', label: 'Home' },
+  { to: '/explore', label: 'Explore' },
   { to: '/explore#categories', label: 'Categories' },
   { to: '/about', label: 'About' },
 ];
@@ -25,9 +25,26 @@ const linkClass = ({ isActive }) =>
 export default function Navbar() {
   const { user, loading, logout } = useAuth();
   const toast = useToast();
+  const menuButton = useRef(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+
+  const { hash, pathname } = useLocation();
+  useEffect(() => {
+    setOpen(false);
+  }, [hash, pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [open]);
 
   const onSearch = (e) => {
     e.preventDefault();
@@ -39,45 +56,36 @@ export default function Navbar() {
 
   const onMobileLogout = async () => {
     setOpen(false);
+    if (!(await logout())) return;
     navigate('/');
-    await logout();
     toast.success('Logged out');
   };
 
-  const getLinkClass = ({ isActive }, link) => {
-    const isCategories = link.to === '/explore#categories';
-    const isCategoriesHash = window.location.hash === '#categories';
-
-    const active = isCategories
-      ? isActive && isCategoriesHash
-      : isActive && !isCategoriesHash;
-
-    return `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-      active
-        ? 'text-brand-700 dark:text-brand-300'
-        : 'text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white'
-    }`;
-  };
+  const navigation = links.map(({ label, to }) => {
+    const active = to === (pathname === '/explore' && hash === '#categories' ? pathname + hash : pathname);
+    return (
+      <Link
+        key={label}
+        to={to}
+        aria-current={active ? 'page' : undefined}
+        className={linkClass({ isActive: active })}
+        onClick={() => setOpen(false)}
+      >
+        {label}
+      </Link>
+    );
+  });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink-200/70 bg-white/85 backdrop-blur dark:border-ink-800 dark:bg-ink-950/85">
-      <div className="container-page flex h-16 items-center gap-4">
+    <header className="sticky top-0 z-40 border-b border-ink-200/70 bg-white dark:border-ink-800 dark:bg-ink-950">
+      <div className="container-page flex h-16 items-center gap-2 xl:gap-4">
         <Logo />
 
-        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Main">
-          {links.map((l) => (
-            <NavLink
-              key={l.label}
-              to={l.to}
-              end={l.end}
-              className={(props) => getLinkClass(props, l)}
-            >
-              {l.label}
-            </NavLink>
-          ))}
+        <nav className="hidden items-center lg:flex xl:ml-4" aria-label="Main">
+          {navigation}
         </nav>
 
-        <form onSubmit={onSearch} className="ml-auto hidden w-64 lg:block" role="search">
+        <form onSubmit={onSearch} className="ml-auto hidden w-44 md:block xl:w-60" role="search">
           <div className="relative">
             <Search
               size={16}
@@ -86,22 +94,21 @@ export default function Navbar() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="input !rounded-full !py-2 pl-9"
+              className="input !py-2 pl-9 dark:placeholder:text-ink-300"
               placeholder="Search articles"
+              autoComplete="off"
+              maxLength={100}
               aria-label="Search articles"
             />
           </div>
         </form>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
 
-          <Link
-            to="/dashboard/write"
-            className="btn-ghost hidden sm:inline-flex"
-          >
+          <Link to="/dashboard/write" className="btn-ghost hidden !px-3 lg:inline-flex">
             <PenLine size={16} /> Write
           </Link>
 
@@ -114,27 +121,23 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link
-                to="/login"
-                className="btn-ghost hidden sm:inline-flex"
-              >
+              <Link to="/login" className="btn-ghost hidden !px-3 sm:inline-flex">
                 Log in
               </Link>
 
-              <Link
-                to="/register"
-                className="btn-primary hidden sm:inline-flex"
-              >
+              <Link to="/register" className="btn-primary shrink-0 !px-3">
                 Sign up
               </Link>
             </>
           )}
 
           <button
-            className="btn-ghost !px-2.5 md:hidden"
+            className="btn-ghost !px-2.5 lg:hidden"
             onClick={() => setOpen((o) => !o)}
+            ref={menuButton}
             aria-label="Toggle menu"
             aria-expanded={open}
+            aria-controls={open ? 'mobile-navigation' : undefined}
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -142,45 +145,27 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="border-t border-ink-200 bg-white px-4 py-4 dark:border-ink-800 dark:bg-ink-950 md:hidden">
-          <form onSubmit={onSearch} className="mb-3" role="search">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-ink-200 bg-white px-5 py-4 dark:border-ink-800 dark:bg-ink-950 lg:hidden">
+          <form onSubmit={onSearch} className="mb-3 md:hidden" role="search">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="input"
+              maxLength={100}
               placeholder="Search articles"
               aria-label="Search articles"
             />
           </form>
 
-          <nav className="flex flex-col" aria-label="Mobile">
-            {links.map((l) => (
-              <NavLink
-                key={l.label}
-                to={l.to}
-                end={l.end}
-                className={(props) => getLinkClass(props, l)}
-                onClick={() => setOpen(false)}
-              >
-                {l.label}
-              </NavLink>
-            ))}
+          <nav id="mobile-navigation" className="flex flex-col" aria-label="Mobile">
+            {navigation}
 
-            <NavLink
-              to="/dashboard/write"
-              className={linkClass}
-              onClick={() => setOpen(false)}
-            >
+            <NavLink to="/dashboard/write" className={linkClass} onClick={() => setOpen(false)}>
               Write
             </NavLink>
 
             {user && (
-              <NavLink
-                to="/dashboard"
-                end
-                className={linkClass}
-                onClick={() => setOpen(false)}
-              >
+              <NavLink to="/dashboard" end className={linkClass} onClick={() => setOpen(false)}>
                 Dashboard
               </NavLink>
             )}
@@ -193,27 +178,16 @@ export default function Navbar() {
 
           <div className="mt-4 flex gap-2">
             {user ? (
-              <button
-                className="btn-secondary flex-1"
-                onClick={onMobileLogout}
-              >
+              <button className="btn-secondary flex-1" onClick={onMobileLogout}>
                 Log out
               </button>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className="btn-secondary flex-1"
-                  onClick={() => setOpen(false)}
-                >
+                <Link to="/login" className="btn-secondary flex-1" onClick={() => setOpen(false)}>
                   Log in
                 </Link>
 
-                <Link
-                  to="/register"
-                  className="btn-primary flex-1"
-                  onClick={() => setOpen(false)}
-                >
+                <Link to="/register" className="btn-primary flex-1" onClick={() => setOpen(false)}>
                   Sign up
                 </Link>
               </>

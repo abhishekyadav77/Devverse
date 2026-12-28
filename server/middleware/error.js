@@ -16,7 +16,9 @@ export const errorHandler = (err, req, res, next) => {
     message = `Invalid ${err.path}`;
   } else if (err.name === 'ValidationError') {
     statusCode = 400;
-    message = Object.values(err.errors).map((e) => e.message).join(', ');
+    message = Object.values(err.errors)
+      .map((e) => e.message)
+      .join(', ');
   } else if (err.code === 11000) {
     statusCode = 409;
     const field = Object.keys(err.keyValue || {})[0] || 'field';
@@ -24,7 +26,7 @@ export const errorHandler = (err, req, res, next) => {
   } else if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
     statusCode = 401;
     message = 'Session is invalid or expired. Please log in again';
-      } else if (err.name === 'MulterError') {
+  } else if (err.name === 'MulterError') {
     if (err.code === 'LIMIT_FILE_SIZE') {
       statusCode = 413;
       message = 'Image must be 5 MB or smaller';
@@ -35,7 +37,7 @@ export const errorHandler = (err, req, res, next) => {
           ? 'Upload a single image'
           : 'The upload was not valid';
     }
-      } else if (err.type === 'entity.too.large') {
+  } else if (err.type === 'entity.too.large') {
     statusCode = 413;
     message = 'That request is too large';
   } else if (err.type === 'entity.parse.failed') {
@@ -44,7 +46,8 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   if (statusCode >= 500) {
-    console.error(err);
+    if (env.isProd) console.error('Request failed', err.name, err.code);
+    else console.error(err);
     if (env.isProd) message = 'Something went wrong';
   }
 

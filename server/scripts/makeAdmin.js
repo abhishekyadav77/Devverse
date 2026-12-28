@@ -10,7 +10,7 @@ if (!email) {
 }
 
 await mongoose.connect(env.mongoUri);
-const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { new: true });
+const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { returnDocument: 'after' });
 
 if (!user) {
   console.error(`No user found with email ${email}`);

@@ -16,18 +16,22 @@ if (process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
+if (process.env.JWT_EXPIRES_IN && !/^[1-9]\d{0,5}[smhd]$/.test(process.env.JWT_EXPIRES_IN))
+  throw new Error('Use a JWT duration with units, e.g. 7d');
 const isProd = process.env.NODE_ENV === 'production';
 const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
-if (isProd && !clientUrl.startsWith('https://')) {
-  console.error('In production CLIENT_URL must be your https site address, for example https://www.example.com');
+if (isProd && (!clientUrl.startsWith('https://') || new URL(clientUrl).origin !== clientUrl)) {
+  console.error(
+    'In production CLIENT_URL must be your https site address, for example https://www.example.com',
+  );
   process.exit(1);
 }
 
 // 'none' lets a frontend and API on DIFFERENT domains share the login cookie.
 // Use 'lax' when both live under one parent domain (www.example.com + api.example.com).
 const sameSiteRaw = (process.env.COOKIE_SAME_SITE || '').toLowerCase();
-const cookieSameSite = ['lax', 'none'].includes(sameSiteRaw) ? sameSiteRaw : isProd ? 'none' : 'lax';
+const cookieSameSite = ['lax', 'none'].includes(sameSiteRaw) ? sameSiteRaw : 'lax';
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',

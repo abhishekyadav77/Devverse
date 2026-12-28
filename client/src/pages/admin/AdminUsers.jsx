@@ -56,27 +56,48 @@ export default function AdminUsers() {
 
   const renderRow = (u) => (
     <tr key={u._id}>
-      <td className="px-4 py-3">
+      <td data-label="User" className="px-4 py-3">
         <div className="flex items-center gap-3">
           <Avatar src={u.avatar} name={u.name} />
           <div className="min-w-0">
-            <Link to={`/author/${u.username}`} className="block truncate font-medium text-ink-900 hover:underline dark:text-white">{u.name}</Link>
-            <p className="truncate text-xs text-ink-500">@{u.username}, {u.email}</p>
+            <Link
+              to={`/author/${u.username}`}
+              className="block truncate font-medium text-ink-900 hover:underline dark:text-white"
+            >
+              {u.name}
+            </Link>
+            <p className="truncate text-xs text-ink-500">
+              @{u.username}, {u.email}
+            </p>
           </div>
         </div>
       </td>
-      <td className="px-4 py-3"><Badge tone={u.role === 'admin' ? 'green' : 'gray'}>{u.role === 'admin' ? 'Admin' : 'User'}</Badge></td>
-      <td className="px-4 py-3"><Badge tone={u.status === 'suspended' ? 'red' : 'green'}>{u.status === 'suspended' ? 'Suspended' : 'Active'}</Badge></td>
-      <td className="px-4 py-3">{u.postsCount}</td>
-      <td className="whitespace-nowrap px-4 py-3 text-ink-500">{formatDate(u.createdAt)}</td>
-      <td className="px-4 py-3">
+      <td data-label="Role" className="px-4 py-3">
+        <Badge tone={u.role === 'admin' ? 'green' : 'gray'}>{u.role === 'admin' ? 'Admin' : 'User'}</Badge>
+      </td>
+      <td data-label="Status" className="px-4 py-3">
+        <Badge tone={u.status === 'suspended' ? 'red' : 'green'}>
+          {u.status === 'suspended' ? 'Suspended' : 'Active'}
+        </Badge>
+      </td>
+      <td data-label="Posts" className="px-4 py-3">
+        {u.postsCount}
+      </td>
+      <td data-label="Joined" className="whitespace-nowrap px-4 py-3 text-ink-500">
+        {formatDate(u.createdAt)}
+      </td>
+      <td data-label="Actions" className="px-4 py-3">
         <div className="flex justify-end">
           {u._id === me._id || u.role === 'admin' ? (
             <span className="px-2 text-xs text-ink-400">Protected</span>
           ) : u.status === 'suspended' ? (
-            <button className="btn-secondary !px-3 !py-1.5" onClick={() => doRestore(u)}><UserCheck size={15} /> Restore</button>
+            <button className="btn-secondary !px-3 !py-1.5" onClick={() => doRestore(u)}>
+              <UserCheck size={15} /> Restore
+            </button>
           ) : (
-            <button className="btn-ghost !px-3 !py-1.5 hover:!text-red-600" onClick={() => setTarget(u)}><Ban size={15} /> Suspend</button>
+            <button className="btn-ghost !px-3 !py-1.5 hover:!text-red-600" onClick={() => setTarget(u)}>
+              <Ban size={15} /> Suspend
+            </button>
           )}
         </div>
       </td>
@@ -89,13 +110,37 @@ export default function AdminUsers() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchBox value={q.input} onChange={q.setInput} placeholder="Search name, username or email" />
-        <FilterSelect label="Filter by status" value={q.filters.status} onChange={(v) => q.setFilter('status', v)}
-          options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended' }]} />
-        <FilterSelect label="Filter by role" value={q.filters.role} onChange={(v) => q.setFilter('role', v)}
-          options={[{ value: '', label: 'All roles' }, { value: 'user', label: 'Users' }, { value: 'admin', label: 'Admins' }]} />
+        <FilterSelect
+          label="Filter by status"
+          value={q.filters.status}
+          onChange={(v) => q.setFilter('status', v)}
+          options={[
+            { value: '', label: 'All statuses' },
+            { value: 'active', label: 'Active' },
+            { value: 'suspended', label: 'Suspended' },
+          ]}
+        />
+        <FilterSelect
+          label="Filter by role"
+          value={q.filters.role}
+          onChange={(v) => q.setFilter('role', v)}
+          options={[
+            { value: '', label: 'All roles' },
+            { value: 'user', label: 'Users' },
+            { value: 'admin', label: 'Admins' },
+          ]}
+        />
       </div>
 
-      <AdminTable columns={COLUMNS} state={state} onRetry={reload} renderRow={renderRow} emptyText="No users match your search." page={q.page} onPage={q.setPage} />
+      <AdminTable
+        columns={COLUMNS}
+        state={state}
+        onRetry={reload}
+        renderRow={renderRow}
+        emptyText="No users match your search."
+        page={q.page}
+        onPage={q.setPage}
+      />
 
       <ConfirmDialog
         open={!!target}

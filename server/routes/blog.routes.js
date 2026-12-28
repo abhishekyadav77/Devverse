@@ -1,7 +1,15 @@
+import { validateObjectId } from '../middleware/validateObjectId.js';
 import { Router } from 'express';
 import {
-  getBySlug, listMine, getMyStats, getForEdit,
-  createBlog, updateBlog, deleteBlog, publishBlog, unpublishBlog,
+  getBySlug,
+  listMine,
+  getMyStats,
+  getForEdit,
+  createBlog,
+  updateBlog,
+  deleteBlog,
+  publishBlog,
+  unpublishBlog,
 } from '../controllers/blog.controller.js';
 import { listBlogs } from '../controllers/listing.controller.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
@@ -9,6 +17,7 @@ import { validate } from '../middleware/validate.js';
 import { blogSchema, publishSchema } from '../validators/blog.validator.js';
 
 const router = Router();
+router.param('id', validateObjectId);
 
 router.get('/', listBlogs);
 

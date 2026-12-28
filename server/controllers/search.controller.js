@@ -1,7 +1,4 @@
 import Blog from '../models/Blog.js';
-import Category from '../models/Category.js';
-import Tag from '../models/Tag.js';
-import User from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { parsePagination, buildPagination } from '../utils/pagination.js';
@@ -22,37 +19,55 @@ export const searchBlogs = asyncHandler(async (req, res) => {
 
   const regex = new RegExp(escapeRegex(q), 'i');
 
-  // 1) Resolve every way a post can match: content, tags, categories, authors
-  const [textHits, tags, categories, authors] = await Promise.all([
-    Blog.find({ $text: { $search: q }, ...liveFilter() }).select('_id').limit(1000).lean(),
-    Tag.find({ name: regex }).select('_id').limit(50).lean(),
-    Category.find({ name: regex }).select('_id').limit(20).lean(),
-    User.find({ status: 'active', $or: [{ name: regex }, { username: regex }] }).select('_id').limit(50).lean(),
-  ]);
-
-  // 2) One paginated query over the union, always restricted to live posts
-  const filter = {
-    $and: [
-      liveFilter(),
-      {
-        $or: [
-          { _id: { $in: textHits.map((h) => h._id) } },
-          { title: regex },
-          { subtitle: regex },
-          { tags: { $in: tags.map((t) => t._id) } },
-          { category: { $in: categories.map((c) => c._id) } },
-          { author: { $in: authors.map((a) => a._id) } },
+  // Merge matching branches inside MongoDB so only one page crosses the network.
+  const live = liveFilter();
+  const fields = { _id: 1, likesCount: 1, views: 1, publishedAt: 1, commentsCount: 1 };
+  const related = (coll, foreignField, match) => ({
+    $unionWith: {
+      coll,
+      pipeline: [
+        { $match: match },
+        {
+          $lookup: {
+            from: 'blogs',
+            localField: '_id',
+            foreignField,
+            pipeline: [{ $match: live }, { $project: fields }],
+            as: 'article',
+          },
+        },
+        { $unwind: '$article' },
+        { $replaceWith: '$article' },
+      ],
+    },
+  });
+  const [page] = await Blog.aggregate([
+    { $match: { ...live, $text: { $search: q } } },
+    { $project: fields },
+    {
+      $unionWith: {
+        coll: 'blogs',
+        pipeline: [
+          { $match: { ...live, $or: [{ title: regex }, { subtitle: regex }] } },
+          { $project: fields },
         ],
       },
-    ],
-  };
-
-  const [blogs, total] = await Promise.all([
-    populateCards(
-      Blog.find(filter).select('-content').sort(resolveSort(req.query.sort)).skip(pg.skip).limit(pg.limit)
-    ),
-    Blog.countDocuments(filter),
-  ]);
-
+    },
+    related('tags', 'tags', { name: regex }),
+    related('categories', 'category', { name: regex }),
+    related('users', 'author', { status: 'active', $or: [{ name: regex }, { username: regex }] }),
+    { $group: { _id: '$_id', hit: { $first: '$$ROOT' } } },
+    { $replaceWith: '$hit' },
+    { $sort: resolveSort(req.query.sort) },
+    { $facet: { rows: [{ $skip: pg.skip }, { $limit: pg.limit }], counts: [{ $count: 'total' }] } },
+  ])
+    .allowDiskUse(true)
+    .option({ maxTimeMS: 10000 });
+  const total = page.counts[0]?.total || 0;
+  const cards = await populateCards(
+    Blog.find({ ...live, _id: { $in: page.rows.map((hit) => hit._id) } }).select('-content'),
+  );
+  const byId = new Map(cards.map((card) => [String(card._id), card]));
+  const blogs = page.rows.map((hit) => byId.get(String(hit._id))).filter(Boolean);
   sendSuccess(res, { blogs, query: q }, 200, { pagination: buildPagination(pg, total) });
 });

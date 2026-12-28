@@ -1,9 +1,9 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: '/api',
   withCredentials: true,
-  timeout: 15000,
+  timeout: 60000,
   headers: { 'X-Requested-With': 'XMLHttpRequest' },
 });
 
@@ -22,7 +22,7 @@ api.interceptors.response.use(
       error.message ||
       'Something went wrong';
     return Promise.reject(Object.assign(error, { message }));
-  }
+  },
 );
 
 export default api;

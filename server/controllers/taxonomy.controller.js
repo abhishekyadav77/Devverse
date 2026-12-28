@@ -1,3 +1,4 @@
+import { transactional } from '../utils/transaction.js';
 import Blog from '../models/Blog.js';
 import Category from '../models/Category.js';
 import Tag from '../models/Tag.js';
@@ -17,7 +18,7 @@ export const listCategories = asyncHandler(async (req, res) => {
   categories.sort(
     req.query.sort === 'popular'
       ? (a, b) => b.postCount - a.postCount || a.name.localeCompare(b.name)
-      : (a, b) => a.name.localeCompare(b.name)
+      : (a, b) => a.name.localeCompare(b.name),
   );
   sendSuccess(res, { categories });
 });
@@ -66,7 +67,7 @@ export const createCategory = asyncHandler(async (req, res) => {
   sendSuccess(res, { category: { ...category.toObject(), postCount: 0 } }, 201);
 });
 
-// Renaming also regenerates the slug, so old /category/<slug> links stop working
+// Retain published category URLs when the display name changes.
 export const updateCategory = asyncHandler(async (req, res) => {
   const category = await Category.findById(req.params.id);
   if (!category) throw ApiError.notFound('Category not found');
@@ -78,13 +79,13 @@ export const updateCategory = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'A category with that name already exists');
   }
 
-  Object.assign(category, { name, slug, description });
+  Object.assign(category, { name, description });
   await category.save();
   sendSuccess(res, { category });
 });
 
 // DELETE /api/categories/:id?reassignTo=<categoryId>
-export const deleteCategory = asyncHandler(async (req, res) => {
+export const deleteCategory = transactional(async (req) => {
   const category = await Category.findById(req.params.id);
   if (!category) throw ApiError.notFound('Category not found');
 
@@ -98,13 +99,14 @@ export const deleteCategory = asyncHandler(async (req, res) => {
     if (!OBJECT_ID.test(target) || target === String(category._id)) {
       throw new ApiError(
         409,
-        `${used} ${used === 1 ? 'post uses' : 'posts use'} this category. Choose a category to move them to`
+        `${used} ${used === 1 ? 'post uses' : 'posts use'} this category. Choose a category to move them to`,
       );
     }
-    if (!(await Category.exists({ _id: target }))) throw ApiError.badRequest('The category to move posts into does not exist');
+    if (!(await Category.exists({ _id: target })))
+      throw ApiError.badRequest('The category to move posts into does not exist');
     await Blog.updateMany({ category: category._id }, { category: target });
   }
 
   await category.deleteOne();
-  sendSuccess(res, { message: 'Category deleted', moved: used });
+  return { message: 'Category deleted', moved: used };
 });

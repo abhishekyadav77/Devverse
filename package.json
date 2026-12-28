@@ -10,17 +10,14 @@
     "client": "npm run dev --prefix client",
     "build": "npm run build --prefix client",
     "seed": "npm run seed --prefix server",
-    "test": "npm test --prefix server",
+    "test": "npm test --prefix server && npm test --prefix client",
     "smoke": "npm run smoke --prefix server",
     "recount": "npm run recount --prefix server",
     "audit:server": "npm audit --prefix server",
     "audit:client": "npm audit --prefix client"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1"
-  },
-  "dependencies": {
-    "cloudinary": "^2.11.0",
-    "mongodb": "^7.7.0"
+    "concurrently": "^9.0.1",
+    "prettier": "^3.10.3"
   }
 }

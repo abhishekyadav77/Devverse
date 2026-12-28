@@ -12,9 +12,10 @@ const blogSchema = new mongoose.Schema(
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     tags: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }],
     status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft' },
+    authorSuspended: { type: Boolean, default: false },
     isHidden: { type: Boolean, default: false }, // admin moderation (Phase 7)
     publishedAt: { type: Date, default: null }, // a future date means "scheduled"
-        modifiedAt: { type: Date, default: null }, // last real edit (unlike updatedAt, ignores views/likes/comments)
+    modifiedAt: { type: Date, default: null }, // last real edit (unlike updatedAt, ignores views/likes/comments)
     readingTime: { type: Number, default: 1 },
     views: { type: Number, default: 0 },
     likesCount: { type: Number, default: 0 },
@@ -25,10 +26,13 @@ const blogSchema = new mongoose.Schema(
       description: { type: String, default: '', maxlength: 160 },
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-blogSchema.index({ title: 'text', subtitle: 'text', content: 'text' }, { weights: { title: 10, subtitle: 5, content: 1 } });
+blogSchema.index(
+  { title: 'text', subtitle: 'text', content: 'text' },
+  { weights: { title: 10, subtitle: 5, content: 1 } },
+);
 blogSchema.index({ status: 1, publishedAt: -1 });
 blogSchema.index({ category: 1 });
 blogSchema.index({ tags: 1 });

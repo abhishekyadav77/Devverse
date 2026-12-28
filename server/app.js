@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -17,14 +18,28 @@ const app = express();
 app.set('trust proxy', 1); // required behind Render/Railway proxies
 app.disable('x-powered-by');
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        imgSrc: ["'self'", 'data:', 'https:'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        frameAncestors: ["'none'"],
+      },
+    },
+  }),
+);
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(
   cors({
     origin: env.clientUrl,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'X-Requested-With'],
-  })
+  }),
 );
 app.use(compression());
 if (!env.isProd) app.use(morgan('dev'));
@@ -41,6 +56,21 @@ app.use(mongoSanitize()); // strips $-operators and dotted keys from body, query
 
 app.use('/api', apiLimiter, csrfGuard, routes);
 
+if (env.isProd) {
+  const root = fileURLToPath(new URL('../client/dist/', import.meta.url));
+  app.use(express.static(root, { index: false }));
+  app.get('/blog/:slug', (req, res, next) => {
+    if (!/bot|crawler|slurp|facebookexternalhit|whatsapp|embedly|mastodon/i.test(req.get('user-agent') || ''))
+      return next();
+    res.vary('User-Agent');
+    req.url = '/seo/blog/' + encodeURIComponent(req.params.slug);
+    seoRoutes(req, res, next);
+  });
+  app.get(/^(?!\/(api|assets|seo)(\/|$)).*/, (req, res) => {
+    res.vary('User-Agent');
+    res.sendFile('index.html', { root });
+  });
+}
 app.use(notFound);
 app.use(errorHandler);
 

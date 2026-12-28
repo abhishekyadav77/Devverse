@@ -28,19 +28,19 @@ export default function TaxonomyListing({ kind, slug, fetchMeta, filterKey }) {
 
   const fetcher = useCallback(
     () => listBlogs({ [filterKey]: slug, sort, page, limit: 9 }),
-    [filterKey, slug, sort, page]
+    [filterKey, slug, sort, page],
   );
   const [state, retry] = usePagedBlogs(fetcher);
 
   const title = meta.data ? (kind === 'tag' ? `#${meta.data.name}` : meta.data.name) : null;
-    useSeo(
+  useSeo(
     meta.data
       ? {
           title,
           description: meta.data.description || `Articles about ${meta.data.name} on DevVerse.`,
           path: `/${kind}/${slug}`,
         }
-      : { noindex: !!meta.error }
+      : { noindex: !!meta.error },
   );
 
   if (meta.loading) return <Spinner className="min-h-[50vh]" />;
@@ -52,19 +52,23 @@ export default function TaxonomyListing({ kind, slug, fetchMeta, filterKey }) {
         <EmptyState
           title={notFound ? `That ${kind} doesn't exist` : `Could not load this ${kind}`}
           text={notFound ? 'Check the link or browse everything instead.' : meta.error.message}
-          action={<Link to="/explore" className="btn-primary">Browse articles</Link>}
+          action={
+            <Link to="/explore" className="btn-primary">
+              Browse articles
+            </Link>
+          }
         />
       </div>
     );
   }
 
   return (
-    <section className="container-page py-12">
+    <section className="container-page pt-7 sm:pt-10">
       <h1 className="text-4xl font-extrabold">{title}</h1>
       {meta.data.description && <p className="mt-2 max-w-2xl text-ink-500">{meta.data.description}</p>}
       <p className="mt-2 text-sm text-ink-500">{plural(meta.data.postCount, 'article')}</p>
 
-      <div className="mt-8 flex justify-end">
+      <div className="mt-5 flex sm:justify-end">
         <SortTabs value={sort} onChange={setSort} />
       </div>
 
@@ -76,7 +80,11 @@ export default function TaxonomyListing({ kind, slug, fetchMeta, filterKey }) {
           onPageChange={setPage}
           emptyTitle={`No articles in this ${kind} yet`}
           emptyText="Check back soon, or write the first one."
-          emptyAction={<Link to="/dashboard/write" className="btn-primary">Start writing</Link>}
+          emptyAction={
+            <Link to="/dashboard/write" className="btn-primary">
+              Start writing
+            </Link>
+          }
         />
       </div>
     </section>

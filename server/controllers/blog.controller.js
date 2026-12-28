@@ -1,12 +1,12 @@
+import { transactional } from '../utils/transaction.js';
 import Blog from '../models/Blog.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { parsePagination, buildPagination } from '../utils/pagination.js';
-import { applyFields, assertPublishable, generateUniqueSlug, liveFilter } from '../services/blog.service.js';
+import { applyFields, assertPublishable, generateUniqueSlug } from '../services/blog.service.js';
 import { deleteBlogDependents } from '../services/engagement.service.js';
-import { recordView } from '../services/stats.service.js';
-import { shouldCountView } from '../services/viewTracker.js';
+import { countView } from '../services/viewTracker.js';
 
 const populateBlog = (blogOrQuery) =>
   blogOrQuery.populate([
@@ -27,35 +27,23 @@ const findManageable = async (id, user) => {
 
 // ---------- Public ----------
 
-export const listPublished = asyncHandler(async (req, res) => {
-  const pg = parsePagination(req.query, { defaultLimit: 9 });
-  const filter = liveFilter();
-
-  const [blogs, total] = await Promise.all([
-    populateBlog(Blog.find(filter).select('-content').sort({ publishedAt: -1 }).skip(pg.skip).limit(pg.limit)),
-    Blog.countDocuments(filter),
-  ]);
-
-  sendSuccess(res, { blogs }, 200, { pagination: buildPagination(pg, total) });
-});
-
 export const getBySlug = asyncHandler(async (req, res) => {
   const blog = await populateBlog(Blog.findOne({ slug: req.params.slug.toLowerCase() }));
   if (!blog) throw ApiError.notFound('Article not found');
 
   const isLive =
-    blog.status === 'published' && !blog.isHidden && blog.publishedAt && blog.publishedAt <= new Date();
+    blog.status === 'published' &&
+    !blog.isHidden &&
+    !blog.authorSuspended &&
+    blog.publishedAt &&
+    blog.publishedAt <= new Date();
   const isOwner = req.user && blog.author._id.equals(req.user._id);
   const canPreview = isOwner || req.user?.role === 'admin';
 
   // Drafts, scheduled and hidden posts are only visible to the owner/admin (as a preview)
   if (!isLive && !canPreview) throw ApiError.notFound('Article not found');
 
-      if (isLive && !isOwner && shouldCountView(req, blog._id)) {
-    await Blog.updateOne({ _id: blog._id }, { $inc: { views: 1 } });
-    blog.views += 1;
-    await recordView();
-  }
+  if (isLive && !isOwner && (await countView(req, res, blog._id))) blog.views++;
   sendSuccess(res, { blog });
 });
 
@@ -67,7 +55,9 @@ export const listMine = asyncHandler(async (req, res) => {
   if (req.query.status === 'draft' || req.query.status === 'published') filter.status = req.query.status;
 
   const [blogs, total] = await Promise.all([
-    populateBlog(Blog.find(filter).select('-content').sort({ updatedAt: -1 }).skip(pg.skip).limit(pg.limit)),
+    populateBlog(
+      Blog.find(filter).select('-content').sort({ modifiedAt: -1, _id: -1 }).skip(pg.skip).limit(pg.limit),
+    ),
     Blog.countDocuments(filter),
   ]);
 
@@ -81,7 +71,22 @@ export const getMyStats = asyncHandler(async (req, res) => {
       $group: {
         _id: null,
         total: { $sum: 1 },
-        published: { $sum: { $cond: [{ $eq: ['$status', 'published'] }, 1, 0] } },
+        published: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ['$status', 'published'] },
+                  { $lte: ['$publishedAt', new Date()] },
+                  { $eq: ['$isHidden', false] },
+                  { $ne: ['$authorSuspended', true] },
+                ],
+              },
+              1,
+              0,
+            ],
+          },
+        },
         drafts: { $sum: { $cond: [{ $eq: ['$status', 'draft'] }, 1, 0] } },
         views: { $sum: '$views' },
         likes: { $sum: '$likesCount' },
@@ -99,21 +104,18 @@ export const getForEdit = asyncHandler(async (req, res) => {
   sendSuccess(res, { blog });
 });
 
-export const createBlog = asyncHandler(async (req, res) => {
+export const createBlog = transactional(async (req) => {
   const blog = new Blog({ author: req.user._id, slug: await generateUniqueSlug(req.body.title) });
   await applyFields(blog, req.body);
   await blog.save();
   await populateBlog(blog);
-  sendSuccess(res, { blog }, 201);
-});
+  return { blog };
+}, 201);
 
-export const updateBlog = asyncHandler(async (req, res) => {
+export const updateBlog = transactional(async (req) => {
   const blog = await findManageable(req.params.id, req.user);
 
-  // Never-published drafts follow their title; published URLs stay stable
-  if (!blog.publishedAt && req.body.title !== blog.title) {
-    blog.slug = await generateUniqueSlug(req.body.title, blog._id);
-  }
+  // The first saved URL remains stable across edits and republication.
   await applyFields(blog, req.body);
 
   // A live post can't be edited into an incomplete state
@@ -121,17 +123,17 @@ export const updateBlog = asyncHandler(async (req, res) => {
 
   await blog.save();
   await populateBlog(blog);
-  sendSuccess(res, { blog });
+  return { blog };
 });
 
-export const deleteBlog = asyncHandler(async (req, res) => {
+export const deleteBlog = transactional(async (req) => {
   const blog = await findManageable(req.params.id, req.user);
-    await blog.deleteOne();
+  await blog.deleteOne();
   await deleteBlogDependents(blog._id);
-  sendSuccess(res, { message: 'Post deleted' });
+  return { message: 'Post deleted' };
 });
 
-export const publishBlog = asyncHandler(async (req, res) => {
+export const publishBlog = transactional(async (req) => {
   const blog = await findManageable(req.params.id, req.user);
   assertPublishable(blog);
 
@@ -139,7 +141,8 @@ export const publishBlog = asyncHandler(async (req, res) => {
   if (req.body.publishAt) {
     publishAt = new Date(req.body.publishAt);
     const now = Date.now();
-    if (publishAt.getTime() < now - 60 * 1000) throw ApiError.badRequest('Publish date must be in the future');
+    if (publishAt.getTime() < now - 60 * 1000)
+      throw ApiError.badRequest('Publish date must be in the future');
     if (publishAt.getTime() > now + 365 * 24 * 60 * 60 * 1000) {
       throw ApiError.badRequest('Publish date must be within the next year');
     }
@@ -152,14 +155,14 @@ export const publishBlog = asyncHandler(async (req, res) => {
 
   await blog.save();
   await populateBlog(blog);
-  sendSuccess(res, { blog });
+  return { blog };
 });
 
-export const unpublishBlog = asyncHandler(async (req, res) => {
+export const unpublishBlog = transactional(async (req) => {
   const blog = await findManageable(req.params.id, req.user);
   blog.status = 'draft';
   blog.publishedAt = null;
   await blog.save();
   await populateBlog(blog);
-  sendSuccess(res, { blog });
+  return { blog };
 });
