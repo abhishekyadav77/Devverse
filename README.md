@@ -20,6 +20,10 @@
   <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
 </p>
 
+
+### 🚀 Live Demo
+
+**https://devverse-three.vercel.app/**
 ---
 
 ## 🌐 About DevVerse
@@ -487,30 +491,6 @@ Building DevVerse provided practical experience across multiple areas of full-st
 
 ---
 
-# 📸 Screenshots
-
-Screenshots can be added here after deployment.
-
-### 🏠 Home
-
-_Add homepage screenshot here_
-
-### 🔎 Explore
-
-_Add Explore page screenshot here_
-
-### ✍️ Blog Editor
-
-_Add Blog Editor screenshot here_
-
-### 📊 Dashboard
-
-_Add Dashboard screenshot here_
-
-### 👤 Developer Profile
-
-_Add Developer Profile screenshot here_
-
 ---
 
 # 📌 Project Status
@@ -547,11 +527,11 @@ My interests include:
     <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />
   </a>
 
-  <a href="https://www.linkedin.com/in/abhishek-yadav-mzp/">
+  <a href="https://www.linkedin.com/in/abhishekyadav77a/">
     <img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" />
   </a>
 
-  <a href="https://leetcode.com/u/abhishek_yadav_12/">
+  <a href="https://leetcode.com/u/abhishekyadav77/">
     <img src="https://img.shields.io/badge/LeetCode-FFA116?style=for-the-badge&logo=leetcode&logoColor=black" alt="LeetCode" />
   </a>
 </p>
