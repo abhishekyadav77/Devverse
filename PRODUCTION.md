@@ -41,7 +41,7 @@ The recommended deployment uses the root render.yaml with one Node web service. 
 | TWOFACTOR_API_KEY | 2Factor.in API key for India SMS OTP |
 | TWOFACTOR_TEMPLATE | Optional approved template name. Leave empty for provider default |
 
-For separate hosting, Render can keep its server root with Node 24, npm ci and npm start. Set CLIENT_URL to the exact public Vercel origin. Set the Vercel root to client. Set API_ORIGIN to the HTTPS Render origin without a trailing slash or /api. If unset, client/vercel.ts uses the existing DevVerse service at https://devverse-357e.onrender.com. Forks and staging projects must set their own API_ORIGIN to avoid sending requests to that service. The rewrites proxy API, crawler and sitemap requests. Remove the obsolete VITE_API_URL. VITE_SITE_URL is optional.
+For separate hosting, Render can keep its server root with Node 24, npm ci and npm start. Set CLIENT_URL to the exact public Vercel origin. Set the Vercel root to client. The static rewrites in client/vercel.json send API, crawler, sitemap and robots requests to https://devverse-357e.onrender.com. Forks and staging projects must replace that origin in all four destinations before deploying. API_ORIGIN and VITE_API_URL have no effect on these rewrites. VITE_SITE_URL is optional.
 
 ### Community examples
 

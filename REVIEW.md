@@ -10,7 +10,7 @@ Numbers match the original review. This records code changes, not a security cer
 | 5–6 | Related article, engagement, moderation and deletion writes run in MongoDB transactions. API success follows commit | transaction.js and controllers |
 | 7 | Only generated IDs in known image folders qualify for cleanup. Applying with zero references is refused | scripts/maintenance.js |
 | 8 | Demo seed rejects mixed databases. Cleanup stops on unrelated replies | seed.js and maintenance.service.js |
-| 9 | Same-origin API with lax cookies, optional Vercel proxy | app.js, render.yaml, vercel.ts |
+| 9 | Same-origin API with lax cookies, optional Vercel proxy | app.js, render.yaml, vercel.json |
 | 10–11 | A failed logout retains local login. Failed session checks offer retry | AuthContext.jsx |
 | 12 | Draft creation checks mount state and current location before updating the URL | BlogEditor.jsx |
 | 13 | Editor counts decoded text and respects block boundaries | utils/editor.js |
@@ -37,7 +37,7 @@ Numbers match the original review. This records code changes, not a security cer
 | 39 | View deduplication, daily totals and article views commit together | viewTracker.js, stats.service.js |
 | 40 | Demo daily totals derive from article views, attributed to publication days | seed.js |
 | 41 | Unsupported tags produce a validation error | blog.service.js |
-| 42–43 | Same-origin requests and CSP. Optional Vercel proxy uses API_ORIGIN | api.js, vercel.ts |
+| 42–43 | Same-origin requests and CSP. Vercel proxy uses explicit Render destinations | api.js, vercel.json |
 | 44 | Cookie lifetime derives from signed token timestamps | token.js |
 | 45 | Client timeout increased to 60 seconds. Cold starts still depend on hosting | api.js |
 | 46–49 | Default test runs server utilities, local replica set, smoke and integration checks, and Vitest component workflows | package.json, integration.js, workflows.test.jsx |
